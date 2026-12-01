@@ -342,7 +342,9 @@ const HOWTO = {
 const CATS = ["Push","Pull","Legs","Core"];
 const CAT_COLOR = {Push:"var(--tomato)",Pull:"var(--teal)",Legs:"var(--mustard)",Core:"var(--plum)"};
 const CAT_ICON = {Push:"🛡️",Pull:"🪝",Legs:"🦵",Core:"🧱"};
-const TITLES = [[1,"Barbell Squire"],[3,"Plate Apprentice"],[5,"Iron Knight"],[8,"Chalk Mage"],[12,"Steel Warlord"],[16,"Titan of the Rack"],[20,"Olympian"]];
+const TITLES = [[1,"Barbell Squire"],[5,"Plate Apprentice"],[10,"Iron Knight"],[15,"Chalk Mage"],[20,"Rack Ranger"],[25,"Steel Warlord"],[30,"Kettlebell Paladin"],[35,"Rune Lifter"],
+  [40,"Titan of the Rack"],[45,"Dragoon of Deadlifts"],[50,"Iron Sage"],[60,"Platebreaker"],[70,"Mythril Champion"],[80,"Legend of the Bar"],[90,"Olympian"],[99,"Iron God"]];
+const MAX_LEVEL = 99;
 const BOSSES = [
   ["Gravity Golem","🗿"],["The Plateau Hydra","🐉"],["Count DOMS","🧛"],["Sir Skips-Leg-Day","🤡"],["The Couch Kraken","🐙"],["Lord Excuse","👹"],
   ["The Snooze Wraith","👻"],["The Deep-Dish Demon","🍕"],["The Doomscroll Serpent","🐍"],["The Rust Troll","🧌"],["Captain Cardio-Later","🏴‍☠️"],["The Ego-Lift Minotaur","🐂"],
@@ -435,8 +437,8 @@ const ACHS = [
   {id:"night", i:"🦉", n:"Night Owl", d:"Lift after 9 PM", f:s=>s.night},
 ];
 const catLevel = v => Math.floor(Math.sqrt(v/500)) + 1;
-const xpForLevel = n => Math.round(100 * Math.pow(n-1, 1.6));
-function levelFromXp(xp){ let n = 1; while (xpForLevel(n+1) <= xp) n++; return n; }
+const xpForLevel = n => 74 * (n-1) ** 2;
+function levelFromXp(xp){ let n = 1; while (n < MAX_LEVEL && xpForLevel(n+1) <= xp) n++; return n; }
 const titleFor = lv => TITLES.filter(t=>lv>=t[0]).pop()[1];
 
 // Everything is derived from the raw set log, so deleting a set rewinds cleanly.
@@ -555,8 +557,9 @@ function render(){
   $("lvl").textContent = s.level;
   $("title").textContent = titleFor(s.level);
   const lo = xpForLevel(s.level), hi = xpForLevel(s.level+1);
-  $("xpfill").style.width = ((s.xp-lo)/(hi-lo)*100).toFixed(1)+"%";
-  $("xptext").textContent = `${fmt(s.xp-lo)} / ${fmt(hi-lo)} XP to Lv ${s.level+1}`;
+  const maxed = s.level >= MAX_LEVEL;
+  $("xpfill").style.width = maxed ? "100%" : ((s.xp-lo)/(hi-lo)*100).toFixed(1)+"%";
+  $("xptext").textContent = maxed ? `Max level · ${fmt(s.xp)} XP` : `${fmt(s.xp-lo)} / ${fmt(hi-lo)} XP to Lv ${s.level+1}`;
   $("streak").textContent = s.curStreak;
   $("mult").textContent = `×${nextMult().toFixed(2)}`;
   $("wkdays").textContent = `${s.daysThisWeek}/${prefs.weekGoal} days`;
