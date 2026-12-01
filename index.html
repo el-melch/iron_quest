@@ -300,6 +300,8 @@ input{font-family:var(--body)}
     </div>
     <div class="card">
       <div class="head"><h2>Settings</h2></div>
+      <div class="setrow"><span>Sync</span><button class="chip" id="syncBtn">Sign in with Google</button></div>
+      <p class="note" id="syncNote" style="margin:-2px 0 8px"></p>
       <div class="setrow"><span>Workouts per week</span><div class="chips" style="margin:0" id="goalChips"></div></div>
       <div class="setrow"><span>Beginner plan</span><button class="chip" id="planBtn">On</button></div>
       <div class="setrow"><span>Rest timer</span><div class="chips" style="margin:0" id="restChips"></div></div>
@@ -362,10 +364,13 @@ const PLAN = {
 const PLAN_MARKERS = {A:["bench press","barbell row"], B:["overhead press","deadlift"]};
 const KEY = "ironquest.v1", PREF = "ironquest.prefs";
 
+// Replaced by the Firebase module below once it loads and you sign in.
+const cloud = {status:{state:"loading"}, signIn(){ toast("Sync unavailable", "Couldn't reach Google. Check your connection and reload."); }, signOut(){},
+  put(){}, del(){}, clearSets(){}, putCustom(){}, delCustom(){}, putPrefs(){}};
 let sets = JSON.parse(localStorage.getItem(KEY) || "[]");
 let prefs = Object.assign({rest:90, autoRest:true, weekGoal:3, plan:true}, JSON.parse(localStorage.getItem(PREF) || "{}"));
 const save = () => localStorage.setItem(KEY, JSON.stringify(sets));
-const savePrefs = () => localStorage.setItem(PREF, JSON.stringify(prefs));
+const savePrefs = () => { localStorage.setItem(PREF, JSON.stringify(prefs)); cloud.putPrefs(prefs); };
 const CUSTOM = "ironquest.custom";
 let custom = JSON.parse(localStorage.getItem(CUSTOM) || "null");
 const saveCustom = () => localStorage.setItem(CUSTOM, JSON.stringify(custom));
@@ -692,7 +697,8 @@ function commit(btn){
 }
 
 function logSet(ex, cat, w, r, btn){
-  sets.push({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts: Date.now(), ex, cat, w, r});
+  const s = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts: Date.now(), ex, cat, w, r};
+  sets.push(s); cloud.put([s]);
   buzz(25); unlockAudio(); commit(btn);
   if (prefs.autoRest) startRest(prefs.rest);
 }
@@ -721,6 +727,7 @@ $("planlist").addEventListener("click", e=>{
 $("log").addEventListener("click", e=>{
   const b = e.target.closest(".del"); if (!b) return;
   if (!confirm("Delete this set?")) return;
+  cloud.del(sets.filter(s=>s.id === b.dataset.id));
   sets = sets.filter(s=>s.id !== b.dataset.id); commit(null);
 });
 
@@ -809,7 +816,7 @@ $("slist").addEventListener("click", e=>{
   const c = e.target.closest("[data-newcat]"); if (c){ newCat = c.dataset.newcat; buildList(); return; }
   if (e.target.closest("#addCustom")){
     const name = $("search").value.trim();
-    custom.push({ex:name, cat:newCat}); saveCustom();
+    custom.push({ex:name, cat:newCat}); saveCustom(); cloud.putCustom([{ex:name, cat:newCat}]);
     return pick(name, newCat);
   }
   const ed = e.target.closest("[data-edit]");
@@ -826,10 +833,13 @@ function saveEdit(){
   const clash = allLifts().find(o=>o.ex.toLowerCase()===name.toLowerCase() && o.ex.toLowerCase()!==old.toLowerCase());
   if (clash && !confirm(`${clash.ex} is already on your list. Merge ${old} into it? Its logged sets will move to ${clash.ex}.`)) return;
   const ex = clash ? clash.ex : name, cat = clash ? clash.cat : editCat;
-  for (const s of setsOf(old)){ s.ex = ex; s.cat = cat; }
+  const moved = setsOf(old);
+  for (const s of moved){ s.ex = ex; s.cat = cat; }
   custom = custom.filter(x=>x.ex.toLowerCase()!==old.toLowerCase());
   if (!clash) custom.push({ex, cat});
-  saveCustom();
+  saveCustom(); cloud.put(moved);
+  if (old.toLowerCase() !== ex.toLowerCase()) cloud.delCustom([{ex:old}]);
+  if (!clash) cloud.putCustom([{ex, cat}]);
   if (cur.ex.toLowerCase()===old.toLowerCase()) cur = {ex, cat};
   editing = null; commit(null); buildList();
   toast("Lift updated", esc(ex));
@@ -837,7 +847,7 @@ function saveEdit(){
 function removeLift(){
   const old = editing, n = setsOf(old).length;
   if (!confirm(n ? `Remove ${old} from your list? Your ${n} logged set${n===1?"":"s"} stay in your history.` : `Remove ${old} from your list?`)) return;
-  custom = custom.filter(x=>x.ex.toLowerCase()!==old.toLowerCase()); saveCustom();
+  custom = custom.filter(x=>x.ex.toLowerCase()!==old.toLowerCase()); saveCustom(); cloud.delCustom([{ex:old}]);
   editing = null; buildList();
 }
 
@@ -878,6 +888,25 @@ function renderSettings(){
   $("autoRest").textContent = prefs.autoRest ? "On" : "Off"; $("autoRest").classList.toggle("on", prefs.autoRest);
   $("restLen").textContent = prefs.rest+"s";
 }
+function renderSync(){
+  const st = cloud.status, b = $("syncBtn");
+  b.disabled = st.state === "unconfigured";
+  b.textContent = st.state === "in" ? "Sign out" : st.state === "unconfigured" ? "Not set up" : "Sign in with Google";
+  $("syncNote").textContent = st.state === "in" ? `Synced with ${st.email}. Your log, custom lifts, and settings stay the same on every device you sign into.`
+    : st.state === "unconfigured" ? "Sync isn't set up yet."
+    : "Sign in to keep your log, custom lifts, and settings in sync across devices.";
+}
+$("syncBtn").addEventListener("click", ()=>{
+  if (cloud.status.state === "in"){ if (confirm("Sign out? Your log stays on this device, but it won't sync until you sign in again.")) cloud.signOut(); }
+  else cloud.signIn();
+});
+function applyCloud({sets: s, custom: c, prefs: p}){
+  if (s){ sets = s; save(); }
+  if (c){ custom = c; saveCustom(); }
+  if (p){ Object.assign(prefs, p); localStorage.setItem(PREF, JSON.stringify(prefs)); renderSettings(); }
+  state = derive(); render();
+  if ($("sheet").classList.contains("on") && !editing) buildList();
+}
 $("restChips").addEventListener("click", e=>{ const b = e.target.closest("[data-rest]"); if (!b) return; prefs.rest = +b.dataset.rest; savePrefs(); renderSettings(); });
 $("autoRest").addEventListener("click", ()=>{ prefs.autoRest = !prefs.autoRest; savePrefs(); renderSettings(); });
 const rederive = () => { savePrefs(); state = derive(); render(); renderSettings(); };
@@ -895,18 +924,18 @@ $("importFile").addEventListener("change", async e=>{
   try {
     const data = JSON.parse(await f.text()), incoming = Array.isArray(data) ? data : data.sets;
     if (!Array.isArray(incoming)) throw 0;
-    const ids = new Set(sets.map(s=>s.id)); let added = 0;
-    for (const s of incoming) if (s && s.id && s.ex && s.r && !ids.has(s.id)){ sets.push(s); added++; }
+    const ids = new Set(sets.map(s=>s.id)), fresh = incoming.filter(s=>s && s.id && s.ex && s.r && !ids.has(s.id)), added = fresh.length;
+    sets.push(...fresh); cloud.put(fresh);
     const lifts = custom.length;
     for (const c of Array.isArray(data.custom) ? data.custom : []) if (c && c.ex && CATS.includes(c.cat) && !isBuiltIn(c.ex) && !findCustom(c.ex)) custom.push({ex:c.ex.trim(), cat:c.cat});
     if (!Array.isArray(data.custom)) adoptLifts(incoming.filter(s=>s && s.ex));
-    saveCustom();
+    saveCustom(); cloud.putCustom(custom.slice(lifts));
     const newLifts = custom.length - lifts;
     commit(null); toast("Import complete", `${added} set${added===1?"":"s"}${newLifts?` and ${newLifts} custom lift${newLifts===1?"":"s"}`:""} merged into your log`);
   } catch(err){ toast("Import failed", "That file doesn't look like an Iron Quest backup."); }
   e.target.value = "";
 });
-$("reset").addEventListener("click", ()=>{ if (confirm("Wipe your whole log and start at Level 1?")){ sets = []; save(); state = derive(); render(); } });
+$("reset").addEventListener("click", ()=>{ if (confirm("Wipe your whole log and start at Level 1?")){ cloud.clearSets(sets); sets = []; save(); state = derive(); render(); } });
 $("demo").addEventListener("click", ()=>{
   if (sets.length && !confirm("Add a sample week on top of your current log?")) return;
   const plan = [
@@ -916,17 +945,123 @@ $("demo").addEventListener("click", ()=>{
     [["Front Squat",155,6],["Lunge",50,10],["Hip Thrust",225,10],["Calf Raise",135,15],["Ab Wheel",0,10]],
     [["Bench Press",175,5],["Incline DB Press",55,10],["Lat Pulldown",120,10],["Cable Row",110,12],["Face Pull",40,15]],
   ];
-  const now = new Date();
+  const now = new Date(), before = sets.length;
   plan.forEach((day,i)=>{
     const d = new Date(now); d.setDate(now.getDate()-(plan.length-i)); d.setHours(17,30,0,0);
     day.forEach(([ex,w,r],j)=>{ for (let k=0;k<3;k++) sets.push({id:`demo${i}${j}${k}${Math.random().toString(36).slice(2,5)}`, ts:d.getTime()+(j*3+k)*180000, ex, cat:EX[ex], w:w+(k===2&&w>0?5:0), r}); });
   });
+  cloud.put(sets.slice(before));
   commit(null);
 });
 $("luBtn").addEventListener("click", ()=>$("lu").classList.remove("on"));
 
 renderSettings();
+renderSync();
 render();
+</script>
+<script type="module">
+const FIREBASE_CONFIG = null;
+const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
+const LINKED = "ironquest.syncedUid";
+
+if (!FIREBASE_CONFIG){ cloud.status = {state:"unconfigured"}; renderSync(); }
+else try {
+  const [{initializeApp}, A, F] = await Promise.all([import(SDK+"firebase-app.js"), import(SDK+"firebase-auth.js"), import(SDK+"firebase-firestore.js")]);
+  const app = initializeApp(FIREBASE_CONFIG), auth = A.getAuth(app);
+  const db = F.initializeFirestore(app, {localCache: F.persistentLocalCache({tabManager: F.persistentSingleTabManager()})});
+  let uid = null, unsubs = [];
+  const userDoc = (...path) => F.doc(db, "users", uid, ...path);
+  const monthOf = s => dayKey(s.ts).slice(0, 7);
+  const report = e => { console.error(e); toast("Sync problem", esc(e.message || String(e))); };
+
+  // Sets live in one document per month as a map of id -> set, so two devices
+  // editing different sets in the same month merge field by field instead of overwriting.
+  Object.assign(cloud, {
+    async signIn(){
+      try { localStorage.removeItem(LINKED); await A.signInWithPopup(auth, new A.GoogleAuthProvider()); }
+      catch(e){ if (!["auth/popup-closed-by-user","auth/cancelled-popup-request"].includes(e.code)) report(e); }
+    },
+    async signOut(){ localStorage.removeItem(LINKED); await A.signOut(auth); },
+    put(list){
+      if (!uid || !list.length) return;
+      const byMonth = {};
+      for (const s of list) (byMonth[monthOf(s)] ||= {})[s.id] = {ts:s.ts, ex:s.ex, cat:s.cat, w:s.w, r:s.r};
+      const b = F.writeBatch(db);
+      for (const [m, s] of Object.entries(byMonth)) b.set(userDoc("months", m), {s}, {merge:true});
+      b.commit().catch(report);
+    },
+    del(list){
+      if (!uid || !list.length) return;
+      const b = F.writeBatch(db);
+      for (const s of list) b.update(userDoc("months", monthOf(s)), new F.FieldPath("s", s.id), F.deleteField());
+      b.commit().catch(report);
+    },
+    clearSets(list){
+      if (!uid) return;
+      const b = F.writeBatch(db);
+      for (const m of new Set(list.map(monthOf))) b.delete(userDoc("months", m));
+      b.commit().catch(report);
+    },
+    putCustom(list){
+      if (!uid || !list.length) return;
+      const c = {};
+      for (const x of list) c[x.ex.toLowerCase()] = {ex:x.ex, cat:x.cat};
+      F.setDoc(userDoc("meta", "custom"), {c}, {merge:true}).catch(report);
+    },
+    delCustom(list){
+      if (!uid || !list.length) return;
+      const b = F.writeBatch(db);
+      for (const x of list) b.update(userDoc("meta", "custom"), new F.FieldPath("c", x.ex.toLowerCase()), F.deleteField());
+      b.commit().catch(report);
+    },
+    putPrefs(p){ if (uid) F.setDoc(userDoc("meta", "prefs"), {...p}).catch(report); },
+  });
+
+  A.onAuthStateChanged(auth, user => {
+    unsubs.forEach(u => u()); unsubs = [];
+    uid = user ? user.uid : null;
+    cloud.status = user ? {state:"in", email:user.email} : {state:"off"};
+    renderSync();
+    if (!user) return;
+
+    // On a fresh sign-in, wait for the server copy and merge it with whatever is
+    // on this device. After that, the cloud copy is the source of truth.
+    const merging = localStorage.getItem(LINKED) !== uid;
+    let pending = merging ? 3 : 0;
+    const merged = () => { if (--pending === 0){ localStorage.setItem(LINKED, uid); toast("Sync on", `Signed in as ${esc(user.email)}`); } };
+
+    let mergeSets = merging;
+    unsubs.push(F.onSnapshot(F.collection(db, "users", uid, "months"), snap => {
+      if (snap.metadata.fromCache && (mergeSets || snap.empty)) return;
+      const all = [];
+      snap.forEach(d => { for (const [id, v] of Object.entries(d.data().s || {})) all.push({id, ...v}); });
+      if (mergeSets){
+        const have = new Set(all.map(s => s.id)), local = sets.filter(s => !have.has(s.id));
+        cloud.put(local); all.push(...local); mergeSets = false; merged();
+      }
+      applyCloud({sets: all});
+    }, report));
+
+    let mergeCustom = merging;
+    unsubs.push(F.onSnapshot(userDoc("meta", "custom"), snap => {
+      if (snap.metadata.fromCache && (mergeCustom || !snap.exists())) return;
+      const c = snap.data()?.c || {};
+      if (mergeCustom){
+        const local = custom.filter(x => !c[x.ex.toLowerCase()]);
+        cloud.putCustom(local); for (const x of local) c[x.ex.toLowerCase()] = x; mergeCustom = false; merged();
+      }
+      applyCloud({custom: Object.values(c).sort((a, b) => a.ex.localeCompare(b.ex))});
+    }, report));
+
+    let mergePrefs = merging;
+    unsubs.push(F.onSnapshot(userDoc("meta", "prefs"), snap => {
+      if (snap.metadata.fromCache && (mergePrefs || !snap.exists())) return;
+      if (mergePrefs){ mergePrefs = false; merged(); }
+      if (snap.exists()) applyCloud({prefs: snap.data()});
+      else cloud.putPrefs(prefs);
+    }, report));
+  });
+} catch(e){ console.error(e); cloud.status = {state:"error"}; renderSync(); }
 </script>
 </body>
 </html>
