@@ -55,6 +55,9 @@ input{font-family:var(--body)}
 .picker .nm{font-size:22px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .picker .ch{font-family:var(--mono);font-size:11px;color:var(--muted)}
 .last{font-family:var(--mono);font-size:12px;color:var(--muted);margin:8px 2px 0}
+.liftinfo{display:flex;align-items:baseline;gap:10px;margin:8px 2px 0}
+.liftinfo .last{margin:0;flex:1;min-width:0}
+.howto{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--teal);white-space:nowrap;padding:6px 0}
 
 /* steppers */
 .stepper{margin-top:14px}
@@ -202,7 +205,7 @@ input{font-family:var(--body)}
   <section class="panel on" id="p-lift">
     <div class="card">
       <button class="picker" id="openPicker"><span class="dot" id="pdot"></span><span class="nm" id="pname">Bench Press</span><span class="ch">CHANGE ▾</span></button>
-      <div class="last" id="lastline">&nbsp;</div>
+      <div class="liftinfo"><div class="last" id="lastline">&nbsp;</div><a class="howto" id="howto" target="_blank" rel="noopener">How to ▸</a></div>
 
       <div class="stepper">
         <div class="lbl"><span class="tag">Weight · lb</span><span class="tag" id="bwnote"></span></div>
@@ -473,6 +476,7 @@ function render(){
 function renderLift(){
   $("pname").textContent = cur.ex;
   $("pdot").style.background = CAT_COLOR[cur.cat];
+  $("howto").href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(`how to ${cur.ex} proper form`);
   const last = state.lastOf[cur.ex.toLowerCase()], best = state.bestSet[cur.ex.toLowerCase()];
   $("lastline").innerHTML = last ? `Last: ${last.w>0?last.w+" lb":"BW"} × ${last.r}${best?` · Best est. 1RM ${fmt(best.est)} lb`:""}` : "First time on this lift. Pick a starting weight.";
   $("repeat").disabled = !state.last;
