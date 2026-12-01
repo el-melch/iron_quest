@@ -312,6 +312,12 @@ const EX = {
   "Barbell Row":"Pull","Pull-up":"Pull","Chin-up":"Pull","Lat Pulldown":"Pull","Cable Row":"Pull","Bicep Curl":"Pull","Face Pull":"Pull",
   "Hanging Leg Raise":"Core","Cable Crunch":"Core","Ab Wheel":"Core","Farmer Carry":"Core"
 };
+const HOWTO = {
+  "Bench Press":"bench-press","Overhead Press":"overhead-press","Incline DB Press":"dumbbell-incline-press","Dips":"bar-dip","Push-up":"push-up","Tricep Pushdown":"tricep-pushdown-with-bar",
+  "Squat":"squat","Front Squat":"front-squat","Deadlift":"deadlift","Romanian Deadlift":"romanian-deadlift","Leg Press":"leg-press","Lunge":"lunge","Hip Thrust":"hip-thrust","Calf Raise":"standing-calf-raise",
+  "Barbell Row":"barbell-row","Pull-up":"pull-up","Chin-up":"chin-up","Lat Pulldown":"lat-pulldown-with-pronated-grip","Cable Row":"cable-close-grip-seated-row","Bicep Curl":"dumbbell-curl","Face Pull":"face-pull",
+  "Hanging Leg Raise":"hanging-leg-raise","Cable Crunch":"cable-crunch","Ab Wheel":"kneeling-ab-wheel-roll-out","Farmer Carry":"farmers-walk"
+};
 const CATS = ["Push","Pull","Legs","Core"];
 const CAT_COLOR = {Push:"var(--tomato)",Pull:"var(--teal)",Legs:"var(--mustard)",Core:"var(--plum)"};
 const CAT_ICON = {Push:"🛡️",Pull:"🪝",Legs:"🦵",Core:"🧱"};
@@ -476,7 +482,7 @@ function render(){
 function renderLift(){
   $("pname").textContent = cur.ex;
   $("pdot").style.background = CAT_COLOR[cur.cat];
-  $("howto").href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(`how to ${cur.ex} proper form`);
+  $("howto").href = HOWTO[cur.ex] ? `https://www.strengthlog.com/${HOWTO[cur.ex]}/` : "https://www.strengthlog.com/?s=" + encodeURIComponent(cur.ex);
   const last = state.lastOf[cur.ex.toLowerCase()], best = state.bestSet[cur.ex.toLowerCase()];
   $("lastline").innerHTML = last ? `Last: ${last.w>0?last.w+" lb":"BW"} × ${last.r}${best?` · Best est. 1RM ${fmt(best.est)} lb`:""}` : "First time on this lift. Pick a starting weight.";
   $("repeat").disabled = !state.last;
