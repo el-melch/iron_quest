@@ -437,7 +437,7 @@ const ACHS = [
   {id:"night", i:"🦉", n:"Night Owl", d:"Lift after 9 PM", f:s=>s.night},
 ];
 const catLevel = v => Math.floor(Math.sqrt(v/500)) + 1;
-const xpForLevel = n => 74 * (n-1) ** 2;
+const xpForLevel = n => Math.round(250 * (n-1) ** 1.6);
 function levelFromXp(xp){ let n = 1; while (n < MAX_LEVEL && xpForLevel(n+1) <= xp) n++; return n; }
 const titleFor = lv => TITLES.filter(t=>lv>=t[0]).pop()[1];
 
