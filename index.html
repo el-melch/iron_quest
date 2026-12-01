@@ -174,6 +174,9 @@ input{font-family:var(--body)}
 .opt .d{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);flex:none}
 .opt .r{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
 .opt.sel{font-weight:700}
+.optrow{display:flex;border-bottom:1px solid rgba(29,26,22,.12)}
+.optrow .opt{border-bottom:none;flex:1;min-width:0}
+.edit{border:none;background:none;width:44px;flex:none;font-size:18px;color:var(--muted)}
 .custom{border:2px dashed var(--ink);border-radius:12px;padding:12px;margin-top:12px}
 
 /* fx */
@@ -363,6 +366,13 @@ let sets = JSON.parse(localStorage.getItem(KEY) || "[]");
 let prefs = Object.assign({rest:90, autoRest:true, weekGoal:3, plan:true}, JSON.parse(localStorage.getItem(PREF) || "{}"));
 const save = () => localStorage.setItem(KEY, JSON.stringify(sets));
 const savePrefs = () => localStorage.setItem(PREF, JSON.stringify(prefs));
+const CUSTOM = "ironquest.custom";
+let custom = JSON.parse(localStorage.getItem(CUSTOM) || "null");
+const saveCustom = () => localStorage.setItem(CUSTOM, JSON.stringify(custom));
+const isBuiltIn = name => Object.keys(EX).some(e=>e.toLowerCase()===name.trim().toLowerCase());
+const findCustom = name => custom.find(c=>c.ex.toLowerCase()===name.trim().toLowerCase());
+function adoptLifts(list){ for (const s of list) if (!isBuiltIn(s.ex) && !findCustom(s.ex)) custom.push({ex:s.ex.trim(), cat:s.cat}); }
+if (!custom){ custom = []; adoptLifts(sets); saveCustom(); }
 
 const dayKey = ts => { const d = new Date(ts); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const prevDay = k => { const [y,m,d] = k.split("-").map(Number); return dayKey(new Date(y,m-1,d-1)); };
@@ -722,23 +732,31 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
 }));
 
 /* exercise sheet */
-let newCat = "Push";
-function openSheet(){ $("search").value = ""; buildList(); $("scrim").classList.add("on"); $("sheet").classList.add("on"); }
-function closeSheet(){ $("scrim").classList.remove("on"); $("sheet").classList.remove("on"); $("search").blur(); }
+let newCat = "Push", editing = null, editCat = "Push";
+function openSheet(){ editing = null; $("search").value = ""; buildList(); $("scrim").classList.add("on"); $("sheet").classList.add("on"); }
+function closeSheet(){ editing = null; $("scrim").classList.remove("on"); $("sheet").classList.remove("on"); $("search").blur(); }
 function allLifts(){
-  const m = new Map(Object.entries(EX).map(([e,c])=>[e.toLowerCase(),{ex:e,cat:c}]));
-  for (const s of sets){ const k = s.ex.toLowerCase(); if (!m.has(k)) m.set(k,{ex:s.ex,cat:s.cat}); }
-  return [...m.values()];
+  return [...Object.entries(EX).map(([ex,cat])=>({ex,cat})), ...custom];
 }
 function optHtml(o){
   const last = state.lastOf[o.ex.toLowerCase()];
-  return `<button class="opt ${o.ex===cur.ex?"sel":""}" data-ex="${esc(o.ex)}" data-cat="${o.cat}"><span class="d" style="background:${CAT_COLOR[o.cat]}"></span>${esc(o.ex)}<span class="r">${last?(last.w>0?last.w:"BW")+"×"+last.r:""}</span></button>`;
+  const btn = `<button class="opt ${o.ex===cur.ex?"sel":""}" data-ex="${esc(o.ex)}" data-cat="${o.cat}"><span class="d" style="background:${CAT_COLOR[o.cat]}"></span>${esc(o.ex)}<span class="r">${last?(last.w>0?last.w:"BW")+"×"+last.r:""}</span></button>`;
+  return findCustom(o.ex) ? `<div class="optrow">${btn}<button class="edit" data-edit="${esc(o.ex)}" aria-label="Edit ${esc(o.ex)}">✎</button></div>` : btn;
 }
 function buildList(){
   const q = $("search").value.trim(), ql = q.toLowerCase(), lifts = allLifts();
   let html = "";
+  if (editing){
+    $("slist").innerHTML = `<div class="custom"><div class="tag">Edit lift</div>
+      <input class="search" id="editName" value="${esc(editing)}" autocomplete="off" style="margin:8px 0 10px">
+      <div class="chips" style="margin:0 0 10px">${CATS.map(c=>`<button class="chip ${c===editCat?"on":""}" data-editcat="${c}">${c}</button>`).join("")}</div>
+      <button class="big" id="saveEdit" style="margin:0;height:54px;font-size:18px">Save</button>
+      <div class="duo"><button class="sec" id="cancelEdit">Cancel</button><button class="sec" id="removeLift" style="color:var(--tomato)">Remove from list</button></div></div>`;
+    return;
+  }
   if (!q){
-    const recent = [...new Map([...sets].sort((a,b)=>b.ts-a.ts).map(s=>[s.ex.toLowerCase(), {ex:s.ex,cat:s.cat}])).values()].slice(0,6);
+    const known = new Set(lifts.map(o=>o.ex.toLowerCase()));
+    const recent = [...new Map([...sets].sort((a,b)=>b.ts-a.ts).filter(s=>known.has(s.ex.trim().toLowerCase())).map(s=>[s.ex.toLowerCase(), {ex:s.ex,cat:s.cat}])).values()].slice(0,6);
     if (recent.length) html += `<div class="grp">Recent</div>` + recent.map(optHtml).join("");
     for (const c of CATS) html += `<div class="grp">${c}</div>` + lifts.filter(o=>o.cat===c).map(optHtml).join("");
   } else {
@@ -789,8 +807,39 @@ $("search").addEventListener("input", buildList);
 $("slist").addEventListener("click", e=>{
   const o = e.target.closest(".opt"); if (o) return pick(o.dataset.ex, o.dataset.cat);
   const c = e.target.closest("[data-newcat]"); if (c){ newCat = c.dataset.newcat; buildList(); return; }
-  if (e.target.closest("#addCustom")) pick($("search").value.trim(), newCat);
+  if (e.target.closest("#addCustom")){
+    const name = $("search").value.trim();
+    custom.push({ex:name, cat:newCat}); saveCustom();
+    return pick(name, newCat);
+  }
+  const ed = e.target.closest("[data-edit]");
+  if (ed){ const lift = findCustom(ed.dataset.edit); editing = lift.ex; editCat = lift.cat; buildList(); $("slist").scrollTop = 0; return; }
+  const ec = e.target.closest("[data-editcat]");
+  if (ec){ editCat = ec.dataset.editcat; $("slist").querySelectorAll("[data-editcat]").forEach(b=>b.classList.toggle("on", b===ec)); return; }
+  if (e.target.closest("#cancelEdit")){ editing = null; buildList(); return; }
+  if (e.target.closest("#saveEdit")) return saveEdit();
+  if (e.target.closest("#removeLift")) return removeLift();
 });
+const setsOf = name => sets.filter(s=>s.ex.trim().toLowerCase()===name.toLowerCase());
+function saveEdit(){
+  const name = $("editName").value.trim(), old = editing; if (!name) return;
+  const clash = allLifts().find(o=>o.ex.toLowerCase()===name.toLowerCase() && o.ex.toLowerCase()!==old.toLowerCase());
+  if (clash && !confirm(`${clash.ex} is already on your list. Merge ${old} into it? Its logged sets will move to ${clash.ex}.`)) return;
+  const ex = clash ? clash.ex : name, cat = clash ? clash.cat : editCat;
+  for (const s of setsOf(old)){ s.ex = ex; s.cat = cat; }
+  custom = custom.filter(x=>x.ex.toLowerCase()!==old.toLowerCase());
+  if (!clash) custom.push({ex, cat});
+  saveCustom();
+  if (cur.ex.toLowerCase()===old.toLowerCase()) cur = {ex, cat};
+  editing = null; commit(null); buildList();
+  toast("Lift updated", esc(ex));
+}
+function removeLift(){
+  const old = editing, n = setsOf(old).length;
+  if (!confirm(n ? `Remove ${old} from your list? Your ${n} logged set${n===1?"":"s"} stay in your history.` : `Remove ${old} from your list?`)) return;
+  custom = custom.filter(x=>x.ex.toLowerCase()!==old.toLowerCase()); saveCustom();
+  editing = null; buildList();
+}
 
 /* rest timer */
 let restEnd = 0, restTotal = 0, restTick = null, wakeLock = null, audioCtx = null, rang = false;
@@ -835,7 +884,7 @@ const rederive = () => { savePrefs(); state = derive(); render(); renderSettings
 $("goalChips").addEventListener("click", e=>{ const b = e.target.closest("[data-goal]"); if (!b) return; prefs.weekGoal = +b.dataset.goal; rederive(); });
 $("planBtn").addEventListener("click", ()=>{ prefs.plan = !prefs.plan; rederive(); });
 $("exportBtn").addEventListener("click", async ()=>{
-  const json = JSON.stringify({app:"ironquest", v:1, sets}, null, 0);
+  const json = JSON.stringify({app:"ironquest", v:2, sets, custom}, null, 0);
   const file = new File([json], `iron-quest-backup-${dayKey(Date.now())}.json`, {type:"application/json"});
   try { if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Iron Quest backup"}); return; } } catch(e){ if (e.name==="AbortError") return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
@@ -848,7 +897,12 @@ $("importFile").addEventListener("change", async e=>{
     if (!Array.isArray(incoming)) throw 0;
     const ids = new Set(sets.map(s=>s.id)); let added = 0;
     for (const s of incoming) if (s && s.id && s.ex && s.r && !ids.has(s.id)){ sets.push(s); added++; }
-    commit(null); toast("Import complete", `${added} set${added===1?"":"s"} merged into your log`);
+    const lifts = custom.length;
+    for (const c of Array.isArray(data.custom) ? data.custom : []) if (c && c.ex && CATS.includes(c.cat) && !isBuiltIn(c.ex) && !findCustom(c.ex)) custom.push({ex:c.ex.trim(), cat:c.cat});
+    if (!Array.isArray(data.custom)) adoptLifts(incoming.filter(s=>s && s.ex));
+    saveCustom();
+    const newLifts = custom.length - lifts;
+    commit(null); toast("Import complete", `${added} set${added===1?"":"s"}${newLifts?` and ${newLifts} custom lift${newLifts===1?"":"s"}`:""} merged into your log`);
   } catch(err){ toast("Import failed", "That file doesn't look like an Iron Quest backup."); }
   e.target.value = "";
 });
