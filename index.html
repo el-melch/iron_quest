@@ -45,6 +45,7 @@ input{font-family:var(--body)}
 .streak{border:2px solid var(--ink);border-radius:12px;padding:6px 9px;text-align:center;background:#fff;line-height:1.1}
 .streak b{font-family:var(--display);font-size:18px}
 .streak small{display:block;font-family:var(--mono);font-size:10px;color:var(--teal);font-weight:700}
+.streak small.wk{color:var(--muted);font-weight:400}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;background:rgba(29,26,22,.08);border-radius:12px;padding:4px}
 .tabs button{border:none;background:none;padding:9px 0;border-radius:9px;font-size:15px}
 .tabs button.on{background:var(--ink);color:var(--paper2)}
@@ -106,6 +107,15 @@ input{font-family:var(--body)}
 .del{width:40px;height:40px;border:none;background:none;font-size:18px;color:var(--muted)}
 .empty{padding:18px 4px;text-align:center;color:var(--muted);font-style:italic}
 .log li.empty{display:block}
+
+/* plan */
+.planrow{width:100%;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border:none;border-bottom:2px dashed rgba(29,26,22,.2);background:none;text-align:left}
+.planrow:last-child{border-bottom:none}
+.planrow .pn{font-size:16px}
+.planrow .pm{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
+.planrow .pc{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--plum)}
+.planrow.done .check{background:var(--teal);color:#fff}
+.planrow.done .pn{color:var(--muted)}
 
 /* quests + boss */
 .quest{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:2px dashed rgba(29,26,22,.2)}
@@ -195,7 +205,7 @@ input{font-family:var(--body)}
         <div class="xpbar"><i id="xpfill" style="width:0"></i></div>
         <div class="xptext" id="xptext">0 / 100 XP</div>
       </div>
-      <div class="streak"><b>🔥<span id="streak">0</span></b><small id="mult">×1.00</small></div>
+      <div class="streak"><b>🔥<span id="streak">0</span></b><small id="mult">×1.00</small><small class="wk" id="wkdays"></small></div>
     </div>
     <nav class="tabs">
       <button data-tab="lift" class="on">Lift</button>
@@ -240,6 +250,12 @@ input{font-family:var(--body)}
       </div>
     </div>
 
+    <div class="card" id="plancard">
+      <div class="head"><h2 id="planname">Workout A</h2><span class="tag" id="plantag"></span></div>
+      <div id="planlist"></div>
+      <p class="note" id="plannote" style="margin-top:10px"></p>
+    </div>
+
     <div class="card">
       <div class="head"><h2>Today</h2><span class="tag" id="todaytag"></span></div>
       <ul class="log" id="log"></ul>
@@ -281,12 +297,14 @@ input{font-family:var(--body)}
     </div>
     <div class="card">
       <div class="head"><h2>Settings</h2></div>
+      <div class="setrow"><span>Workouts per week</span><div class="chips" style="margin:0" id="goalChips"></div></div>
+      <div class="setrow"><span>Beginner plan</span><button class="chip" id="planBtn">On</button></div>
       <div class="setrow"><span>Rest timer</span><div class="chips" style="margin:0" id="restChips"></div></div>
       <div class="setrow"><span>Start rest after each set</span><button class="chip" id="autoRest">On</button></div>
       <div class="setrow"><span>Backup</span><div class="chips" style="margin:0"><button class="chip" id="exportBtn">Export</button><button class="chip" id="importBtn">Import</button></div></div>
       <div class="setrow"><span>Try it out</span><button class="chip" id="demo">Load sample week</button></div>
       <div class="setrow"><span>Start over</span><button class="chip" id="reset" style="color:var(--tomato)">Reset</button></div>
-      <p class="note" style="margin-top:12px"><b>XP:</b> 10 + (weight × reps ÷ 10) per set, times your streak bonus (+5% a day, max ×1.5). New est. 1RM +50 · quest +100 · trophy +150. Your log stays saved on this device. Use Export and Import to move it between devices.</p>
+      <p class="note" style="margin-top:12px"><b>XP:</b> 10 + (weight × reps ÷ 10) per set, times your streak bonus. Your streak counts weeks in a row you hit your workouts-per-week goal, and each one adds +10% (max ×1.5). Rest days never break it. New est. 1RM +50 · quest +100 · trophy +150. Your log stays saved on this device. Use Export and Import to move it between devices.</p>
       <input type="file" id="importFile" accept="application/json,.json" style="display:none">
     </div>
   </section>
@@ -325,29 +343,41 @@ const CATS = ["Push","Pull","Legs","Core"];
 const CAT_COLOR = {Push:"var(--tomato)",Pull:"var(--teal)",Legs:"var(--mustard)",Core:"var(--plum)"};
 const CAT_ICON = {Push:"🛡️",Pull:"🪝",Legs:"🦵",Core:"🧱"};
 const TITLES = [[1,"Barbell Squire"],[3,"Plate Apprentice"],[5,"Iron Knight"],[8,"Chalk Mage"],[12,"Steel Warlord"],[16,"Titan of the Rack"],[20,"Olympian"]];
-const BOSSES = [["Gravity Golem","🗿"],["The Plateau Hydra","🐉"],["Count DOMS","🧛"],["Sir Skips-Leg-Day","🤡"],["The Couch Kraken","🐙"],["Lord Excuse","👹"]];
-const BOSS_HP = 40000;
+const BOSSES = [
+  ["Gravity Golem","🗿"],["The Plateau Hydra","🐉"],["Count DOMS","🧛"],["Sir Skips-Leg-Day","🤡"],["The Couch Kraken","🐙"],["Lord Excuse","👹"],
+  ["The Snooze Wraith","👻"],["The Deep-Dish Demon","🍕"],["The Doomscroll Serpent","🐍"],["The Rust Troll","🧌"],["Captain Cardio-Later","🏴‍☠️"],["The Ego-Lift Minotaur","🐂"],
+  ["Madame Maybe-Tomorrow","🔮"],["The Bulking Boar","🐗"],["The Form-Breaker Goblin","👺"],["The Mirror Phantom","🪞"],["The Iron Lich","💀"],["The Overtraining Automaton","🤖"],
+];
+const BOSS_START = 10000, BOSS_MIN = 5000;
+// [lift, sets, reps, starting lb, lb added after a session where every rep was hit]
+const PLAN = {
+  A: [["Squat",3,5,45,5],["Bench Press",3,5,45,5],["Barbell Row",3,5,45,5],["Cable Crunch",2,12,30,5]],
+  B: [["Squat",3,5,45,5],["Overhead Press",3,5,45,5],["Deadlift",1,5,95,10],["Lat Pulldown",2,10,50,5]],
+};
+const PLAN_MARKERS = {A:["bench press","barbell row"], B:["overhead press","deadlift"]};
 const KEY = "ironquest.v1", PREF = "ironquest.prefs";
 
 let sets = JSON.parse(localStorage.getItem(KEY) || "[]");
-let prefs = Object.assign({rest:90, autoRest:true}, JSON.parse(localStorage.getItem(PREF) || "{}"));
+let prefs = Object.assign({rest:90, autoRest:true, weekGoal:3, plan:true}, JSON.parse(localStorage.getItem(PREF) || "{}"));
 const save = () => localStorage.setItem(KEY, JSON.stringify(sets));
 const savePrefs = () => localStorage.setItem(PREF, JSON.stringify(prefs));
 
 const dayKey = ts => { const d = new Date(ts); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const prevDay = k => { const [y,m,d] = k.split("-").map(Number); return dayKey(new Date(y,m-1,d-1)); };
 const weekStart = ts => { const d = new Date(ts); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d; };
+const prevWeek = w => weekStart(w - 1).getTime();
 const e1rm = (w,r) => w * (1 + r/30);
 const vol = s => s.w > 0 ? s.w * s.r : s.r * 20; // bodyweight sets count as ~20 lb per rep
 const fmt = n => Math.round(n).toLocaleString();
-const multFor = streak => Math.min(1.5, 1 + 0.05 * Math.max(0, streak - 1));
+const multFor = weeks => Math.min(1.5, 1 + 0.1 * weeks);
 const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function hash(str){ let h = 2166136261; for (const c of str){ h ^= c.charCodeAt(0); h = Math.imul(h,16777619); } return h >>> 0; }
 const buzz = (ms=15) => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} };
 
+const EMPTY_DAY = {sets:[], vol:0, prs:0, newLifts:0, up:0, steady:0, fives:0, warm:0, planDone:0, type:null};
 const QUEST_POOL = [
-  {id:"sets12", t:"Grind it out: log 12 sets", goal:12, f:d=>d.sets.length},
-  {id:"vol5k", t:"Move 5,000 lb of total volume", goal:5000, f:d=>d.vol},
+  {id:"sets10", t:"Put in the work: log 10 sets", goal:10, f:d=>d.sets.length},
+  {id:"vol3k", t:"Move 3,000 lb of total volume", goal:3000, f:d=>d.vol},
   {id:"pr", t:"Break a personal record", goal:1, f:d=>d.prs},
   {id:"legs", t:"Honor leg day: 4 Legs sets", goal:4, f:d=>d.sets.filter(s=>s.cat==="Legs").length},
   {id:"pull", t:"Row, row, row: 4 Pull sets", goal:4, f:d=>d.sets.filter(s=>s.cat==="Pull").length},
@@ -356,29 +386,53 @@ const QUEST_POOL = [
   {id:"heavy", t:"Heavy hitter: 3 sets of 5 reps or fewer", goal:3, f:d=>d.sets.filter(s=>s.r<=5 && s.w>0).length},
   {id:"pump", t:"Chase the pump: 2 sets of 12+ reps", goal:2, f:d=>d.sets.filter(s=>s.r>=12).length},
   {id:"core", t:"Forge the core: 3 Core sets", goal:3, f:d=>d.sets.filter(s=>s.cat==="Core").length},
+  {id:"steady", t:"Steady hands: 3 sets of one lift at the same weight", goal:1, f:d=>d.steady},
+  {id:"up", t:"Level up: lift more than last time on any lift", goal:1, f:d=>d.up},
+  {id:"new", t:"New territory: try a lift you've never logged", goal:1, f:d=>d.newLifts},
+  {id:"plan", t:"By the book: finish today's plan workout", goal:1, f:d=>d.planDone, plan:true},
+  {id:"full", t:"Full body: train 3 different classes", goal:3, f:d=>new Set(d.sets.map(s=>s.cat)).size},
+  {id:"reps50", t:"Rep counter: 50 total reps", goal:50, f:d=>d.sets.reduce((a,s)=>a+s.r,0)},
+  {id:"bw", t:"No plates needed: 3 bodyweight sets", goal:3, f:d=>d.sets.filter(s=>s.w===0).length},
+  {id:"fives", t:"Five by five: 5 sets of 5 on one lift", goal:1, f:d=>d.fives},
+  {id:"warm", t:"Warm up right: start a lift lighter, then work up", goal:1, f:d=>d.warm},
 ];
 function questsFor(k){
-  const pool = [...QUEST_POOL], out = []; let h = hash(k);
+  const pool = QUEST_POOL.filter(q=>prefs.plan || !q.plan), out = []; let h = hash(k);
   while (out.length < 3){ out.push(pool.splice(h % pool.length,1)[0]); h = hash(String(h)); }
   return out;
 }
 
 const ACHS = [
   {id:"first", i:"🌱", n:"First Rep", d:"Log your first set", f:s=>s.count>=1},
+  {id:"s10", i:"🧤", n:"Warmed Up", d:"Log 10 sets", f:s=>s.count>=10},
+  {id:"plan1", i:"📖", n:"By the Book", d:"Finish a plan workout", f:s=>s.plansDone>=1},
+  {id:"w1", i:"🗓️", n:"Week One", d:"Hit your weekly goal", f:s=>s.weeksMet>=1},
+  {id:"lifts10", i:"🧭", n:"Explorer", d:"Try 10 different lifts", f:s=>s.liftCount>=10},
+  {id:"work10", i:"📅", n:"Regular", d:"Train on 10 days", f:s=>s.workDays>=10},
   {id:"s100", i:"💯", n:"Centurion", d:"Log 100 sets", f:s=>s.count>=100},
   {id:"v10k", i:"🧱", n:"Brick Layer", d:"10,000 lb lifetime", f:s=>s.total>=10000},
-  {id:"v100k", i:"🏗️", n:"Skyscraper", d:"100,000 lb lifetime", f:s=>s.total>=100000},
-  {id:"v1m", i:"🌋", n:"Tectonic", d:"1,000,000 lb lifetime", f:s=>s.total>=1e6},
-  {id:"st3", i:"🔥", n:"Kindling", d:"3 day streak", f:s=>s.bestStreak>=3},
-  {id:"st7", i:"☄️", n:"Wildfire", d:"7 day streak", f:s=>s.bestStreak>=7},
+  {id:"st3", i:"🔥", n:"Kindling", d:"2 week streak", f:s=>s.bestStreak>=2},
+  {id:"st7", i:"☄️", n:"Wildfire", d:"4 week streak", f:s=>s.bestStreak>=4},
+  {id:"st12", i:"🕯️", n:"Eternal Flame", d:"12 week streak", f:s=>s.bestStreak>=12},
+  {id:"st26", i:"🏅", n:"Half-Year Hero", d:"26 week streak", f:s=>s.bestStreak>=26},
+  {id:"pr10", i:"📈", n:"Record Breaker", d:"Set 10 records", f:s=>s.prCount>=10},
+  {id:"plan12", i:"🎓", n:"Program Graduate", d:"Finish 12 plan workouts", f:s=>s.plansDone>=12},
+  {id:"work50", i:"🐀", n:"Gym Rat", d:"Train on 50 days", f:s=>s.workDays>=50},
+  {id:"boss", i:"⚔️", n:"Boss Slayer", d:"Defeat a weekly boss", f:s=>s.bossKills>=1},
+  {id:"boss5", i:"🏹", n:"Monster Hunter", d:"Defeat 5 bosses", f:s=>s.bossKills>=5},
+  {id:"quests", i:"📜", n:"Quest Hunter", d:"Finish 10 quests", f:s=>s.questsDone>=10},
+  {id:"q50", i:"🗺️", n:"Quest Master", d:"Finish 50 quests", f:s=>s.questsDone>=50},
+  {id:"bal", i:"⚖️", n:"Balanced Build", d:"All classes Lv 3", f:s=>Object.values(s.catVol).every(v=>catLevel(v)>=3)},
+  {id:"o95", i:"🏋️", n:"Overhead Hero", d:"Overhead press 95 lb", f:s=>s.best("overhead press")>=95},
   {id:"b135", i:"🥉", n:"One Plate Club", d:"Bench 135 lb", f:s=>s.best("bench press")>=135},
   {id:"b225", i:"🥈", n:"Two Plate Bench", d:"Bench 225 lb", f:s=>s.best("bench press")>=225},
   {id:"q315", i:"🥇", n:"Three Plate Squat", d:"Squat 315 lb", f:s=>s.best("squat")>=315},
   {id:"d405", i:"👑", n:"Four Plate Pull", d:"Deadlift 405 lb", f:s=>s.best("deadlift")>=405},
-  {id:"boss", i:"⚔️", n:"Boss Slayer", d:"Defeat a weekly boss", f:s=>s.bossKills>=1},
-  {id:"bal", i:"⚖️", n:"Balanced Build", d:"All classes Lv 3", f:s=>Object.values(s.catVol).every(v=>catLevel(v)>=3)},
-  {id:"quests", i:"📜", n:"Quest Hunter", d:"Finish 10 quests", f:s=>s.questsDone>=10},
+  {id:"v100k", i:"🏗️", n:"Skyscraper", d:"100,000 lb lifetime", f:s=>s.total>=100000},
+  {id:"v500k", i:"🏔️", n:"Mountain Mover", d:"500,000 lb lifetime", f:s=>s.total>=500000},
+  {id:"v1m", i:"🌋", n:"Tectonic", d:"1,000,000 lb lifetime", f:s=>s.total>=1e6},
   {id:"early", i:"🌅", n:"Dawn Patrol", d:"Lift before 7 AM", f:s=>s.early},
+  {id:"night", i:"🦉", n:"Night Owl", d:"Lift after 9 PM", f:s=>s.night},
 ];
 const catLevel = v => Math.floor(Math.sqrt(v/500)) + 1;
 const xpForLevel = n => Math.round(100 * Math.pow(n-1, 1.6));
@@ -389,43 +443,112 @@ const titleFor = lv => TITLES.filter(t=>lv>=t[0]).pop()[1];
 function derive(){
   const sorted = [...sets].sort((a,b)=>a.ts-b.ts);
   const bestE = {}, bestSet = {}, maxW = {}, byDay = {}, setInfo = {}, lastOf = {};
-  let streak = 0, lastDay = null, bestStreak = 0, xp = 0, total = 0, early = false;
+  const weekDays = {}, weeks = {}, liftDays = {};
+  let xp = 0, total = 0, early = false, night = false, prCount = 0;
   const catVol = {Push:0,Pull:0,Legs:0,Core:0};
+
   for (const s of sorted){
-    const k = dayKey(s.ts);
-    if (k !== lastDay){ streak = (lastDay && prevDay(k) === lastDay) ? streak+1 : 1; lastDay = k; bestStreak = Math.max(bestStreak, streak); }
-    const m = multFor(streak), v = vol(s), key = s.ex.trim().toLowerCase();
+    const k = dayKey(s.ts), w = weekStart(s.ts).getTime(), L = (liftDays[s.ex.trim().toLowerCase()] ||= []);
+    (weekDays[w] ||= new Set()).add(k);
+    weeks[w] = (weeks[w]||0) + vol(s);
+    if (!L.length || L[L.length-1][0] !== k) L.push([k, []]);
+    L[L.length-1][1].push(s);
+  }
+  const met = w => (weekDays[w]?.size || 0) >= prefs.weekGoal;
+  const streakMemo = {};
+  const streakBefore = w => { if (w in streakMemo) return streakMemo[w]; let n = 0, p = prevWeek(w); while (met(p)){ n++; p = prevWeek(p); } return streakMemo[w] = n; };
+  const bossHp = w => {
+    const prior = []; let p = w;
+    for (let i = 0; i < 4; i++){ p = prevWeek(p); if (weeks[p]) prior.push(weeks[p]); }
+    return prior.length ? Math.max(BOSS_MIN, Math.round(prior.reduce((a,b)=>a+b) / prior.length * 1.1 / 500) * 500) : BOSS_START;
+  };
+
+  for (const s of sorted){
+    const k = dayKey(s.ts), m = multFor(streakBefore(weekStart(s.ts).getTime())), v = vol(s), key = s.ex.trim().toLowerCase();
     let gained = Math.round((10 + v/10) * m), isPr = false;
     if (s.w > 0){
       const est = e1rm(s.w, s.r);
-      if (est > (bestE[key] || 0)){ if (bestE[key]){ isPr = true; gained += 50; } bestE[key] = est; bestSet[key] = {ex:s.ex, w:s.w, r:s.r, est}; }
+      if (est > (bestE[key] || 0)){ if (bestE[key]){ isPr = true; gained += 50; prCount++; } bestE[key] = est; bestSet[key] = {ex:s.ex, w:s.w, r:s.r, est}; }
       maxW[key] = Math.max(maxW[key]||0, s.w);
     }
-    if (new Date(s.ts).getHours() < 7) early = true;
+    const hr = new Date(s.ts).getHours();
+    if (hr < 7) early = true;
+    if (hr >= 21) night = true;
     xp += gained; total += v; catVol[s.cat] = (catVol[s.cat]||0) + v;
-    (byDay[k] ||= {sets:[], vol:0, prs:0}); byDay[k].sets.push(s); byDay[k].vol += v; if (isPr) byDay[k].prs++;
+    (byDay[k] ||= {...EMPTY_DAY, sets:[]}); byDay[k].sets.push(s); byDay[k].vol += v; if (isPr) byDay[k].prs++;
     setInfo[s.id] = {xp:gained, pr:isPr};
     lastOf[key] = s;
   }
+
+  for (const [k,d] of Object.entries(byDay)){
+    const g = {};
+    for (const s of d.sets) (g[s.ex.trim().toLowerCase()] ||= []).push(s);
+    for (const [key, ss] of Object.entries(g)){
+      const L = liftDays[key], i = L.findIndex(x=>x[0]===k), top = Math.max(...ss.map(s=>s.w)), cnt = {};
+      if (i === 0) d.newLifts++;
+      if (i > 0 && top > Math.max(...L[i-1][1].map(s=>s.w))) d.up++;
+      for (const s of ss) cnt[s.w] = (cnt[s.w]||0) + 1;
+      if (Object.values(cnt).some(n=>n>=3)) d.steady++;
+      if (ss.filter(s=>s.r===5).length >= 5) d.fives++;
+      if (ss[0].w > 0 && ss[0].w < top) d.warm++;
+    }
+    const a = PLAN_MARKERS.A.filter(x=>g[x]).length, b = PLAN_MARKERS.B.filter(x=>g[x]).length;
+    d.type = a > b ? "A" : b > a ? "B" : null;
+  }
+
+  const days = Object.keys(byDay).sort();
+  const suggest = ([ex, n, reps, start, inc], k) => {
+    const past = (liftDays[ex.toLowerCase()]||[]).filter(([dk])=>dk<k).map(([,ss])=>{
+      const top = Math.max(...ss.map(s=>s.w));
+      return {top, ok: ss.filter(s=>s.w>=top && s.r>=reps).length >= n};
+    });
+    if (!past.length) return start;
+    const last = past[past.length-1];
+    if (last.ok) return last.top + inc;
+    const recent = past.slice(-3);
+    if (recent.length === 3 && recent.every(p=>!p.ok && p.top===last.top)) return Math.max(start, Math.round(last.top * 0.9 / 5) * 5);
+    return last.top;
+  };
+  const planFor = k => {
+    let type = byDay[k]?.type;
+    for (let i = days.length-1; !type && i >= 0; i--) if (days[i] < k && byDay[days[i]].type) type = byDay[days[i]].type === "A" ? "B" : "A";
+    type ||= "A";
+    const items = PLAN[type].map(it=>{
+      const [ex, n, reps] = it, w = suggest(it, k);
+      const done = (byDay[k]?.sets||[]).filter(s=>s.ex.trim().toLowerCase()===ex.toLowerCase() && s.w>=w && s.r>=reps).length;
+      return {ex, cat:EX[ex], sets:n, reps, w, done:Math.min(done, n)};
+    });
+    return {type, items, complete: items.every(i=>i.done>=i.sets)};
+  };
+  let plansDone = 0;
+  if (prefs.plan) for (const k of days) if (byDay[k].type && planFor(k).complete){ byDay[k].planDone = 1; plansDone++; }
+
   let questsDone = 0;
   for (const [k,d] of Object.entries(byDay)) for (const q of questsFor(k)) if (q.f(d) >= q.goal){ questsDone++; xp += 100; }
-  const weeks = {};
-  for (const s of sorted){ const w = weekStart(s.ts).getTime(); weeks[w] = (weeks[w]||0) + vol(s); }
-  const bossKills = Object.values(weeks).filter(v=>v>=BOSS_HP).length;
-  const today = dayKey(Date.now());
-  const curStreak = (lastDay === today || lastDay === prevDay(today)) ? streak : 0;
-  const ctx = {count:sorted.length, total, bestStreak, catVol, bossKills, questsDone, early, best:n=>maxW[n]||0};
+  const bossKills = Object.keys(weeks).filter(w=>weeks[w] >= bossHp(+w)).length;
+
+  const today = dayKey(Date.now()), cw = weekStart(Date.now()).getTime();
+  const curStreak = streakBefore(cw) + (met(cw) ? 1 : 0);
+  const metWeeks = Object.keys(weekDays).map(Number).filter(met);
+  const bestStreak = Math.max(0, ...metWeeks.map(w=>streakBefore(w) + 1));
+  const ctx = {count:sorted.length, total, bestStreak, weeksMet:metWeeks.length, workDays:days.length, plansDone, prCount,
+    liftCount:Object.keys(liftDays).length, catVol, bossKills, questsDone, early, night, best:n=>maxW[n]||0};
   const unlocked = ACHS.filter(a=>a.f(ctx)).map(a=>a.id);
   xp += unlocked.length * 150;
-  return {xp, level:levelFromXp(xp), total, catVol, curStreak, byDay, setInfo, bestSet, unlocked, weeks, lastOf, last:sorted[sorted.length-1]};
+  const yest = byDay[prevDay(today)];
+  return {xp, level:levelFromXp(xp), total, catVol, curStreak, byDay, setInfo, bestSet, unlocked, weeks, lastOf, last:sorted[sorted.length-1],
+    weekMult:multFor(streakBefore(cw)), daysThisWeek:weekDays[cw]?.size || 0, bossHp:bossHp(cw),
+    plan:planFor(today), restHint:!byDay[today] && !!yest?.type};
 }
 
 const $ = id => document.getElementById(id);
 let state = derive();
 let cur = state.last ? {ex:state.last.ex, cat:state.last.cat} : {ex:"Bench Press", cat:"Push"};
 if (state.last){ $("w").value = state.last.w; $("r").value = state.last.r; }
+const firstOpen = prefs.plan && !state.byDay[dayKey(Date.now())] && state.plan.items.find(i=>i.done<i.sets);
+if (firstOpen){ cur = {ex:firstOpen.ex, cat:firstOpen.cat}; $("w").value = firstOpen.w; $("r").value = firstOpen.reps; }
 
-const nextMult = () => multFor(state.byDay[dayKey(Date.now())] ? state.curStreak : state.curStreak + 1);
+const nextMult = () => state.weekMult;
 
 function render(){
   const s = state, today = dayKey(Date.now());
@@ -436,6 +559,21 @@ function render(){
   $("xptext").textContent = `${fmt(s.xp-lo)} / ${fmt(hi-lo)} XP to Lv ${s.level+1}`;
   $("streak").textContent = s.curStreak;
   $("mult").textContent = `×${nextMult().toFixed(2)}`;
+  $("wkdays").textContent = `${s.daysThisWeek}/${prefs.weekGoal} days`;
+
+  $("plancard").style.display = prefs.plan ? "" : "none";
+  if (prefs.plan){
+    const p = s.plan, next = p.type === "A" ? "B" : "A";
+    $("planname").textContent = `Workout ${p.type}`;
+    $("plantag").textContent = `Week ${s.daysThisWeek}/${prefs.weekGoal}`;
+    $("planlist").innerHTML = p.items.map(i=>`<button class="planrow ${i.done>=i.sets?"done":""}" data-ex="${esc(i.ex)}" data-cat="${i.cat}" data-lb="${i.w}" data-reps="${i.reps}">
+      <div class="check">${i.done>=i.sets?"✓":""}</div>
+      <div style="min-width:0"><div class="pn">${esc(i.ex)}</div><div class="pm">${i.sets} × ${i.reps} · ${i.w} lb</div></div>
+      <span class="pc">${i.done}/${i.sets}</span></button>`).join("");
+    $("plannote").textContent = p.complete ? `Workout done. Rest a day, then do Workout ${next}.`
+      : s.restHint ? "You trained yesterday. Beginners make the most progress with a rest day between workouts."
+      : "Tap a lift to load its weight. Hit every rep and the weight goes up next time.";
+  }
   $("todaytag").textContent = new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
 
   const td = s.byDay[today];
@@ -447,7 +585,7 @@ function render(){
       <button class="del" data-id="${x.id}" aria-label="Delete set">✕</button></li>`).join("")
     : `<li class="empty">No sets yet today. The bar is waiting.</li>`;
 
-  const d = td || {sets:[],vol:0,prs:0};
+  const d = td || EMPTY_DAY;
   let open = 0;
   $("quests").innerHTML = questsFor(today).map(q=>{
     const p = Math.min(q.f(d), q.goal), done = p >= q.goal; if (!done) open++;
@@ -459,12 +597,12 @@ function render(){
 
   const ws = weekStart(Date.now()), wk = Math.floor(ws.getTime()/6048e5);
   const [bn, bf] = BOSSES[wk % BOSSES.length];
-  const dmg = s.weeks[ws.getTime()] || 0, hp = Math.max(0, BOSS_HP - dmg);
+  const dmg = s.weeks[ws.getTime()] || 0, hp = Math.max(0, s.bossHp - dmg);
   $("bossname").textContent = bn; $("bossface").textContent = bf;
-  $("bosshp").textContent = `${fmt(hp)} / ${fmt(BOSS_HP)} HP`;
-  $("hpfill").style.width = (hp/BOSS_HP*100)+"%";
+  $("bosshp").textContent = `${fmt(hp)} / ${fmt(s.bossHp)} HP`;
+  $("hpfill").style.width = (hp/s.bossHp*100)+"%";
   $("bosscard").classList.toggle("dead", hp===0);
-  $("bossline").textContent = hp===0 ? `Defeated with ${fmt(dmg)} lb. A new foe arrives Monday.` : `Every pound you move this week is damage. ${fmt(dmg)} dealt so far.`;
+  $("bossline").textContent = hp===0 ? `Defeated with ${fmt(dmg)} lb. A new foe arrives Monday.` : `Every pound you move this week is damage. ${fmt(dmg)} dealt so far. Health is set from your last 4 weeks.`;
 
   $("stats").innerHTML = CATS.map(c=>{
     const v = s.catVol[c]||0, L = catLevel(v), lo = 500*(L-1)**2, hi = 500*L**2;
@@ -528,12 +666,12 @@ function commit(btn){
   if (btn && gained > 0) floatXp(gained, btn);
   const ns = sets[sets.length-1];
   if (btn && ns && state.setInfo[ns.id]?.pr){ toast("New record · +50 XP", `${esc(ns.ex)}: est. 1RM ${fmt(e1rm(ns.w,ns.r))} lb`); buzz([30,40,30]); }
-  const qb = before.byDay[today] || {sets:[],vol:0,prs:0}, qa = state.byDay[today];
+  const qb = before.byDay[today] || EMPTY_DAY, qa = state.byDay[today];
   if (btn && qa) for (const q of questsFor(today)) if (q.f(qa)>=q.goal && q.f(qb)<q.goal) toast("Quest complete · +100 XP", q.t);
   for (const id of state.unlocked) if (!before.unlocked.includes(id)){ const a = ACHS.find(x=>x.id===id); toast("Trophy unlocked · +150 XP", `${a.i} ${a.n}`); }
   const ws = weekStart(Date.now()).getTime();
   if (btn){ $("bosscard").classList.remove("hit"); void $("bosscard").offsetWidth; $("bosscard").classList.add("hit"); }
-  if ((before.weeks[ws]||0) < BOSS_HP && (state.weeks[ws]||0) >= BOSS_HP) toast("Boss defeated", `${$("bossname").textContent} has fallen.`);
+  if ((before.weeks[ws]||0) < state.bossHp && (state.weeks[ws]||0) >= state.bossHp) toast("Boss defeated", `${$("bossname").textContent} has fallen.`);
   if (state.level > before.level){
     $("luN").textContent = state.level; $("luT").textContent = `You are now a ${titleFor(state.level)}`;
     $("lu").classList.add("on"); confetti(); buzz([50,60,50,60,120]);
@@ -561,6 +699,11 @@ $("repeat").addEventListener("click", ()=>{
   const l = state.last; if (!l) return;
   cur = {ex:l.ex, cat:l.cat}; $("w").value = l.w; $("r").value = l.r;
   logSet(l.ex, l.cat, l.w, l.r, $("repeat"));
+});
+$("planlist").addEventListener("click", e=>{
+  const b = e.target.closest(".planrow"); if (!b) return;
+  cur = {ex:b.dataset.ex, cat:b.dataset.cat}; $("w").value = b.dataset.lb; $("r").value = b.dataset.reps;
+  renderLift(); buzz(10); window.scrollTo({top:0, behavior:"smooth"});
 });
 $("log").addEventListener("click", e=>{
   const b = e.target.closest(".del"); if (!b) return;
@@ -608,8 +751,9 @@ function buildList(){
 }
 function pick(ex, cat){
   cur = {ex, cat};
-  const last = state.lastOf[ex.toLowerCase()];
-  if (last){ $("w").value = last.w; $("r").value = last.r; }
+  const last = state.lastOf[ex.toLowerCase()], planned = prefs.plan && state.plan.items.find(i=>i.ex===ex);
+  if (planned){ $("w").value = planned.w; $("r").value = planned.reps; }
+  else if (last){ $("w").value = last.w; $("r").value = last.r; }
   closeSheet(); renderLift(); buzz(10);
 }
 $("openPicker").addEventListener("click", openSheet);
@@ -676,12 +820,17 @@ document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && $("r
 
 /* settings */
 function renderSettings(){
+  $("goalChips").innerHTML = [2,3,4,5].map(v=>`<button class="chip ${prefs.weekGoal===v?"on":""}" data-goal="${v}">${v}</button>`).join("");
+  $("planBtn").textContent = prefs.plan ? "On" : "Off"; $("planBtn").classList.toggle("on", prefs.plan);
   $("restChips").innerHTML = [60,90,120,180].map(v=>`<button class="chip ${prefs.rest===v?"on":""}" data-rest="${v}">${v<120?v+"s":v/60+"m"}</button>`).join("");
   $("autoRest").textContent = prefs.autoRest ? "On" : "Off"; $("autoRest").classList.toggle("on", prefs.autoRest);
   $("restLen").textContent = prefs.rest+"s";
 }
 $("restChips").addEventListener("click", e=>{ const b = e.target.closest("[data-rest]"); if (!b) return; prefs.rest = +b.dataset.rest; savePrefs(); renderSettings(); });
 $("autoRest").addEventListener("click", ()=>{ prefs.autoRest = !prefs.autoRest; savePrefs(); renderSettings(); });
+const rederive = () => { savePrefs(); state = derive(); render(); renderSettings(); };
+$("goalChips").addEventListener("click", e=>{ const b = e.target.closest("[data-goal]"); if (!b) return; prefs.weekGoal = +b.dataset.goal; rederive(); });
+$("planBtn").addEventListener("click", ()=>{ prefs.plan = !prefs.plan; rederive(); });
 $("exportBtn").addEventListener("click", async ()=>{
   const json = JSON.stringify({app:"ironquest", v:1, sets}, null, 0);
   const file = new File([json], `iron-quest-backup-${dayKey(Date.now())}.json`, {type:"application/json"});
