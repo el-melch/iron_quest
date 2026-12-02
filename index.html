@@ -302,9 +302,9 @@ input{font-family:var(--body)}
       <div class="head"><h2>Settings</h2></div>
       <div class="setrow"><span>Sync</span><button class="chip" id="syncBtn">Sign in with Google</button></div>
       <p class="note" id="syncNote" style="margin:-2px 0 8px"></p>
-      <div class="setrow"><span>Workouts per week</span><div class="chips" style="margin:0" id="goalChips"></div></div>
+      <div class="setrow"><span>Workouts per week</span><div class="chips" style="margin:0;flex:none" id="goalChips"></div></div>
       <div class="setrow"><span>Beginner plan</span><button class="chip" id="planBtn">On</button></div>
-      <div class="setrow"><span>Rest timer</span><div class="chips" style="margin:0" id="restChips"></div></div>
+      <div class="setrow" style="flex-wrap:wrap"><span>Rest timer</span><div class="chips" style="margin:0;flex:none" id="restChips"></div></div>
       <div class="setrow"><span>Start rest after each set</span><button class="chip" id="autoRest">On</button></div>
       <div class="setrow"><span>Backup</span><div class="chips" style="margin:0"><button class="chip" id="exportBtn">Export</button><button class="chip" id="importBtn">Import</button></div></div>
       <div class="setrow"><span>Try it out</span><button class="chip" id="demo">Load sample week</button></div>
@@ -894,7 +894,7 @@ document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && $("r
 function renderSettings(){
   $("goalChips").innerHTML = [2,3,4,5].map(v=>`<button class="chip ${prefs.weekGoal===v?"on":""}" data-goal="${v}">${v}</button>`).join("");
   $("planBtn").textContent = prefs.plan ? "On" : "Off"; $("planBtn").classList.toggle("on", prefs.plan);
-  $("restChips").innerHTML = [60,90,120,180].map(v=>`<button class="chip ${prefs.rest===v?"on":""}" data-rest="${v}">${v<120?v+"s":v/60+"m"}</button>`).join("");
+  $("restChips").innerHTML = [30,60,90,120,180].map(v=>`<button class="chip ${prefs.rest===v?"on":""}" data-rest="${v}">${v<120?v+"s":v/60+"m"}</button>`).join("");
   $("autoRest").textContent = prefs.autoRest ? "On" : "Off"; $("autoRest").classList.toggle("on", prefs.autoRest);
   $("restLen").textContent = prefs.rest+"s";
 }
