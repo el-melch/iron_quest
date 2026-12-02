@@ -358,8 +358,8 @@ const BOSSES = [
 const BOSS_START = 10000, BOSS_MIN = 5000;
 // [lift, sets, reps, starting lb, lb added after a session where every rep was hit]
 const PLAN = {
-  A: [["Squat",3,5,45,5],["Bench Press",3,5,45,5],["Barbell Row",3,5,45,5],["Cable Crunch",2,12,30,5]],
-  B: [["Squat",3,5,45,5],["Overhead Press",3,5,45,5],["Deadlift",1,5,95,10],["Lat Pulldown",2,10,50,5]],
+  A: [["Squat",3,5,45,5],["Bench Press",3,5,45,2.5],["Barbell Row",3,5,45,2.5],["Cable Crunch",2,12,30,5]],
+  B: [["Squat",3,5,45,5],["Overhead Press",3,5,45,2.5],["Deadlift",1,5,95,10],["Lat Pulldown",2,10,50,5]],
 };
 const PLAN_MARKERS = {A:["bench press","barbell row"], B:["overhead press","deadlift"]};
 const KEY = "ironquest.v1", PREF = "ironquest.prefs";
@@ -523,7 +523,7 @@ function derive(){
     const last = past[past.length-1];
     if (last.ok) return last.top + inc;
     const recent = past.slice(-3);
-    if (recent.length === 3 && recent.every(p=>!p.ok && p.top===last.top)) return Math.round(last.top * 0.9 / 5) * 5 || last.top;
+    if (recent.length === 3 && recent.every(p=>!p.ok && p.top===last.top)) return Math.round(last.top * 0.9 / 2.5) * 2.5 || last.top;
     return last.top;
   };
   const planFor = k => {
