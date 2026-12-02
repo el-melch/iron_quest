@@ -226,9 +226,9 @@ input{font-family:var(--body)}
       <div class="stepper">
         <div class="lbl"><span class="tag">Weight · lb</span><span class="tag" id="bwnote"></span></div>
         <div class="srow">
-          <button class="sbtn" data-w="-5">−</button>
+          <button class="sbtn" data-step="-1">−</button>
           <input class="sval" id="w" type="number" inputmode="decimal" min="0" step="2.5" value="45">
-          <button class="sbtn" data-w="5">+</button>
+          <button class="sbtn" data-step="1">+</button>
         </div>
         <div class="chips">
           <button class="chip" data-w="-2.5">−2.5</button><button class="chip" data-w="2.5">+2.5</button>
@@ -706,6 +706,16 @@ function logSet(ex, cat, w, r, btn){
 /* steppers */
 const clampW = v => Math.max(0, Math.round(v*10)/10);
 document.querySelectorAll("[data-w]").forEach(b=>b.addEventListener("click",()=>{ $("w").value = clampW((+$("w").value||0) + +b.dataset.w); buzz(8); updatePreview(); }));
+// Steps: 2.5 lb above 10, 1 lb from 10 down to 5, 0.5 lb below 5. Never skips past 10 or 5.
+function stepWeight(w, dir){
+  if (dir < 0){
+    const step = w > 10 ? 2.5 : w > 5 ? 1 : 0.5, floor = w > 10 ? 10 : w > 5 ? 5 : 0;
+    return Math.max(floor, (Math.ceil(w/step - 1e-9) - 1) * step);
+  }
+  const step = w < 5 ? 0.5 : w < 10 ? 1 : 2.5, cap = w < 5 ? 5 : w < 10 ? 10 : Infinity;
+  return Math.min(cap, (Math.floor(w/step + 1e-9) + 1) * step);
+}
+document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{ $("w").value = clampW(stepWeight(+$("w").value||0, +b.dataset.step)); buzz(8); updatePreview(); }));
 document.querySelectorAll("[data-r]").forEach(b=>b.addEventListener("click",()=>{ $("r").value = Math.max(1,(+$("r").value||0) + +b.dataset.r); buzz(8); updatePreview(); }));
 document.querySelector("[data-bw]").addEventListener("click",()=>{ $("w").value = 0; buzz(8); updatePreview(); });
 ["w","r"].forEach(id=>{ $(id).addEventListener("input", updatePreview); $(id).addEventListener("focus", e=>e.target.select()); });
