@@ -305,7 +305,7 @@ input{font-family:var(--body)}
       <div class="setrow"><span>Workouts per week</span><div class="chips" style="margin:0;flex:none" id="goalChips"></div></div>
       <div class="setrow"><span>Beginner plan</span><button class="chip" id="planBtn">On</button></div>
       <div class="setrow" style="flex-wrap:wrap"><span>Rest timer</span><div class="chips" style="margin:0;flex:none" id="restChips"></div></div>
-      <div class="setrow"><span>Start rest after each set</span><button class="chip" id="autoRest">On</button></div>
+      <div class="setrow" style="flex-wrap:wrap"><span>Start rest automatically</span><div class="chips" style="margin:0;flex:none" id="autoRest"></div></div>
       <div class="setrow"><span>Backup</span><div class="chips" style="margin:0"><button class="chip" id="exportBtn">Export</button><button class="chip" id="importBtn">Import</button></div></div>
       <div class="setrow"><span>Try it out</span><button class="chip" id="demo">Load sample week</button></div>
       <div class="setrow"><span>Start over</span><button class="chip" id="reset" style="color:var(--tomato)">Reset</button></div>
@@ -700,7 +700,8 @@ function logSet(ex, cat, w, r, btn){
   const s = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts: Date.now(), ex, cat, w, r};
   sets.push(s); cloud.put([s]);
   buzz(25); unlockAudio(); commit(btn);
-  if (prefs.autoRest) startRest(prefs.rest);
+  const n = +prefs.autoRest, today = dayKey(s.ts);
+  if (n && sets.filter(x=>x.ex.toLowerCase()===ex.toLowerCase() && dayKey(x.ts)===today).length % n === 0) startRest(prefs.rest);
 }
 
 /* steppers */
@@ -895,7 +896,7 @@ function renderSettings(){
   $("goalChips").innerHTML = [2,3,4,5].map(v=>`<button class="chip ${prefs.weekGoal===v?"on":""}" data-goal="${v}">${v}</button>`).join("");
   $("planBtn").textContent = prefs.plan ? "On" : "Off"; $("planBtn").classList.toggle("on", prefs.plan);
   $("restChips").innerHTML = [30,60,90,120,180].map(v=>`<button class="chip ${prefs.rest===v?"on":""}" data-rest="${v}">${v<120?v+"s":v/60+"m"}</button>`).join("");
-  $("autoRest").textContent = prefs.autoRest ? "On" : "Off"; $("autoRest").classList.toggle("on", prefs.autoRest);
+  $("autoRest").innerHTML = [[0,"Off"],[1,"Every set"],[3,"Every 3rd"]].map(([v,t])=>`<button class="chip ${+prefs.autoRest===v?"on":""}" data-auto="${v}">${t}</button>`).join("");
   $("restLen").textContent = prefs.rest+"s";
 }
 function renderSync(){
@@ -918,7 +919,7 @@ function applyCloud({sets: s, custom: c, prefs: p}){
   if ($("sheet").classList.contains("on") && !editing) buildList();
 }
 $("restChips").addEventListener("click", e=>{ const b = e.target.closest("[data-rest]"); if (!b) return; prefs.rest = +b.dataset.rest; savePrefs(); renderSettings(); });
-$("autoRest").addEventListener("click", ()=>{ prefs.autoRest = !prefs.autoRest; savePrefs(); renderSettings(); });
+$("autoRest").addEventListener("click", e=>{ const b = e.target.closest("[data-auto]"); if (!b) return; prefs.autoRest = +b.dataset.auto; savePrefs(); renderSettings(); });
 const rederive = () => { savePrefs(); state = derive(); render(); renderSettings(); };
 $("goalChips").addEventListener("click", e=>{ const b = e.target.closest("[data-goal]"); if (!b) return; prefs.weekGoal = +b.dataset.goal; rederive(); });
 $("planBtn").addEventListener("click", ()=>{ prefs.plan = !prefs.plan; rederive(); });
