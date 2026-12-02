@@ -523,7 +523,7 @@ function derive(){
     const last = past[past.length-1];
     if (last.ok) return last.top + inc;
     const recent = past.slice(-3);
-    if (recent.length === 3 && recent.every(p=>!p.ok && p.top===last.top)) return Math.max(start, Math.round(last.top * 0.9 / 5) * 5);
+    if (recent.length === 3 && recent.every(p=>!p.ok && p.top===last.top)) return Math.round(last.top * 0.9 / 5) * 5 || last.top;
     return last.top;
   };
   const planFor = k => {
@@ -532,8 +532,9 @@ function derive(){
     type ||= "A";
     const items = PLAN[type].map(it=>{
       const [ex, n, reps] = it, w = suggest(it, k);
-      const done = (byDay[k]?.sets||[]).filter(s=>s.ex.trim().toLowerCase()===ex.toLowerCase() && s.w>=w && s.r>=reps).length;
-      return {ex, cat:EX[ex], sets:n, reps, w, done:Math.min(done, n)};
+      const mine = (byDay[k]?.sets||[]).filter(s=>s.ex.trim().toLowerCase()===ex.toLowerCase());
+      const hit = mine.filter(s=>s.w>=w && s.r>=reps).length;
+      return {ex, cat:EX[ex], sets:n, reps, w, done:Math.min(mine.length, n), easier: mine.length >= n && hit < n};
     });
     return {type, items, complete: items.every(i=>i.done>=i.sets)};
   };
@@ -588,9 +589,9 @@ function render(){
       <div class="check">${i.done>=i.sets?"✓":""}</div>
       <div style="min-width:0"><div class="pn">${esc(i.ex)}</div><div class="pm">${i.sets} × ${i.reps} · ${i.w} lb</div></div>
       <span class="pc">${i.done}/${i.sets}</span></button>`).join("");
-    $("plannote").textContent = p.complete ? `Workout done. Rest a day, then do Workout ${next}.`
+    $("plannote").textContent = p.complete ? `Workout done. Rest a day, then do Workout ${next}.${p.items.some(i=>i.easier) ? " Next time the plan starts from what you actually lifted." : ""}`
       : s.restHint ? "You trained yesterday. Beginners make the most progress with a rest day between workouts."
-      : "Tap a lift to load its weight. Hit every rep and the weight goes up next time.";
+      : "Tap a lift to load its weight. Too heavy? Go lighter, it still counts. Hit every rep and the weight goes up next time.";
   }
   $("todaytag").textContent = new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
 
