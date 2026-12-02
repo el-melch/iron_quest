@@ -706,13 +706,13 @@ function logSet(ex, cat, w, r, btn){
 /* steppers */
 const clampW = v => Math.max(0, Math.round(v*10)/10);
 document.querySelectorAll("[data-w]").forEach(b=>b.addEventListener("click",()=>{ $("w").value = clampW((+$("w").value||0) + +b.dataset.w); buzz(8); updatePreview(); }));
-// Steps: 2.5 lb above 10, 1 lb from 10 down to 5, 0.5 lb below 5. Never skips past 10 or 5.
+// Steps: 5 lb above 20, 2.5 lb from 20 down to 10, 1 lb from 10 down to 5, 0.5 lb below 5. Never skips past 20, 10, or 5.
 function stepWeight(w, dir){
   if (dir < 0){
-    const step = w > 10 ? 2.5 : w > 5 ? 1 : 0.5, floor = w > 10 ? 10 : w > 5 ? 5 : 0;
+    const step = w > 20 ? 5 : w > 10 ? 2.5 : w > 5 ? 1 : 0.5, floor = w > 20 ? 20 : w > 10 ? 10 : w > 5 ? 5 : 0;
     return Math.max(floor, (Math.ceil(w/step - 1e-9) - 1) * step);
   }
-  const step = w < 5 ? 0.5 : w < 10 ? 1 : 2.5, cap = w < 5 ? 5 : w < 10 ? 10 : Infinity;
+  const step = w < 5 ? 0.5 : w < 10 ? 1 : w < 20 ? 2.5 : 5, cap = w < 5 ? 5 : w < 10 ? 10 : w < 20 ? 20 : Infinity;
   return Math.min(cap, (Math.floor(w/step + 1e-9) + 1) * step);
 }
 document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{ $("w").value = clampW(stepWeight(+$("w").value||0, +b.dataset.step)); buzz(8); updatePreview(); }));
