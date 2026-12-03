@@ -154,6 +154,8 @@ input{font-family:var(--body)}
 .prs td{padding:9px 2px;border-bottom:2px dashed rgba(29,26,22,.2)}
 .prs td.n{font-family:var(--mono);font-weight:700;text-align:right;white-space:nowrap}
 .prs tr:last-child td{border:none}
+.prs th{font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 2px 4px}
+.prs th.n{text-align:right}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(29,26,22,.2);gap:10px}
 .setrow:last-child{border:none}
 .note{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
@@ -291,8 +293,9 @@ input{font-family:var(--body)}
       <div class="stats" id="stats"></div>
     </div>
     <div class="card">
-      <div class="head"><h2>Records</h2><span class="tag">Est. 1RM</span></div>
-      <table class="prs"><tbody id="prs"></tbody></table>
+      <div class="head"><h2>Records</h2><span class="tag">Your best per lift</span></div>
+      <table class="prs"><thead><tr><th>Lift</th><th class="n">Best set</th><th class="n">Est. max</th></tr></thead><tbody id="prs"></tbody></table>
+      <p class="note" style="margin-top:10px"><b>Est. max</b> is about the most you could lift for one rep, worked out from your best set. It goes up when you get stronger, even if you use a lighter weight for more reps. Each new best is +50 XP.</p>
     </div>
     <div class="card">
       <div class="head"><h2>Trophies</h2><span class="tag" id="achcount"></span></div>
@@ -309,7 +312,7 @@ input{font-family:var(--body)}
       <div class="setrow"><span>Backup</span><div class="chips" style="margin:0"><button class="chip" id="exportBtn">Export</button><button class="chip" id="importBtn">Import</button></div></div>
       <div class="setrow"><span>Try it out</span><button class="chip" id="demo">Load sample week</button></div>
       <div class="setrow"><span>Start over</span><button class="chip" id="reset" style="color:var(--tomato)">Reset</button></div>
-      <p class="note" style="margin-top:12px"><b>XP:</b> 10 + (weight × reps ÷ 10) per set, times your streak bonus. Your streak counts weeks in a row you hit your workouts-per-week goal, and each one adds +10% (max ×1.5). Rest days never break it. New est. 1RM +50 · quest +100 · trophy +150. Your log stays saved on this device. Use Export and Import to move it between devices.</p>
+      <p class="note" style="margin-top:12px"><b>XP:</b> 10 + (weight × reps ÷ 10) per set, times your streak bonus. Your streak counts weeks in a row you hit your workouts-per-week goal, and each one adds +10% (max ×1.5). Rest days never break it. New record +50 · quest +100 · trophy +150. Your log stays saved on this device. Use Export and Import to move it between devices.</p>
       <input type="file" id="importFile" accept="application/json,.json" style="display:none">
     </div>
   </section>
@@ -630,7 +633,8 @@ function render(){
   }).join("");
 
   const prs = Object.values(s.bestSet).sort((a,b)=>b.est-a.est);
-  $("prs").innerHTML = prs.length ? prs.map(p=>`<tr><td>${esc(p.ex)}</td><td class="n" style="color:var(--muted);font-weight:400">${p.w}×${p.r}</td><td class="n">${fmt(p.est)} lb</td></tr>`).join("")
+  $("prs").previousElementSibling.style.display = prs.length ? "" : "none";
+  $("prs").innerHTML = prs.length ? prs.map(p=>`<tr><td>${esc(p.ex)}</td><td class="n" style="color:var(--muted);font-weight:400">${p.w} lb × ${p.r}</td><td class="n">${fmt(p.est)} lb</td></tr>`).join("")
     : `<tr><td class="empty">Your records will appear here.</td></tr>`;
 
   $("achs").innerHTML = ACHS.map(a=>`<div class="ach ${s.unlocked.includes(a.id)?"got":""}"><div class="ico">${a.i}</div><div class="an">${a.n}</div><div class="ad">${a.d}</div></div>`).join("");
@@ -644,7 +648,7 @@ function renderLift(){
   $("pdot").style.background = CAT_COLOR[cur.cat];
   $("howto").href = HOWTO[cur.ex] ? `https://www.strengthlog.com/${HOWTO[cur.ex]}/` : "https://www.strengthlog.com/?s=" + encodeURIComponent(cur.ex);
   const last = state.lastOf[cur.ex.toLowerCase()], best = state.bestSet[cur.ex.toLowerCase()];
-  $("lastline").innerHTML = last ? `Last: ${last.w>0?last.w+" lb":"BW"} × ${last.r}${best?` · Best est. 1RM ${fmt(best.est)} lb`:""}` : "First time on this lift. Pick a starting weight.";
+  $("lastline").innerHTML = last ? `Last: ${last.w>0?last.w+" lb":"BW"} × ${last.r}${best?` · Est. max ${fmt(best.est)} lb`:""}` : "First time on this lift. Pick a starting weight.";
   $("repeat").disabled = !state.last;
   $("restLen").textContent = prefs.rest+"s";
   updatePreview();
@@ -684,7 +688,7 @@ function commit(btn){
   const gained = state.xp - before.xp, today = dayKey(Date.now());
   if (btn && gained > 0) floatXp(gained, btn);
   const ns = sets[sets.length-1];
-  if (btn && ns && state.setInfo[ns.id]?.pr){ toast("New record · +50 XP", `${esc(ns.ex)}: est. 1RM ${fmt(e1rm(ns.w,ns.r))} lb`); buzz([30,40,30]); }
+  if (btn && ns && state.setInfo[ns.id]?.pr){ toast("New record · +50 XP", `${esc(ns.ex)}: est. max ${fmt(e1rm(ns.w,ns.r))} lb`); buzz([30,40,30]); }
   const qb = before.byDay[today] || EMPTY_DAY, qa = state.byDay[today];
   if (btn && qa) for (const q of questsFor(today)) if (q.f(qa)>=q.goal && q.f(qb)<q.goal) toast("Quest complete · +100 XP", q.t);
   for (const id of state.unlocked) if (!before.unlocked.includes(id)){ const a = ACHS.find(x=>x.id===id); toast("Trophy unlocked · +150 XP", `${a.i} ${a.n}`); }
