@@ -174,7 +174,8 @@ input{font-family:var(--body)}
 .hlift:last-child{border:none}
 .hlift .ex{font-weight:600;display:flex;align-items:center;gap:8px}
 .hlift .d{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);flex:none}
-.hlift .meta{font-family:var(--mono);font-size:12px;color:var(--muted);margin:3px 0 0 18px;line-height:1.5}
+.hlift .hsets{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0 18px}
+.hlift .hsets span{font-family:var(--mono);font-size:12px;border:1.5px solid rgba(29,26,22,.35);border-radius:6px;padding:2px 6px;background:#fff;white-space:nowrap}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(29,26,22,.2);gap:10px}
 .setrow:last-child{border:none}
 .note{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
@@ -703,7 +704,7 @@ function renderHistory(){
   const xp = day.sets.reduce((t,x)=>t + s.setInfo[x.id].xp, 0);
   $("dayDetail").innerHTML = [...byLift.values()].map(ss=>`<div class="hlift">
       <div class="ex"><span class="d" style="background:${CAT_COLOR[ss[0].cat]}"></span>${esc(ss[0].ex)}${ss.some(x=>s.setInfo[x.id].pr)?'<span class="pr">PR</span>':''}</div>
-      <div class="meta">${ss.map(x=>`${x.w>0?x.w+" lb":"BW"} × ${x.r}`).join(" · ")}</div></div>`).join("")
+      <div class="hsets">${ss.map(x=>`<span>${x.w>0?x.w+" lb":"BW"} × ${x.r}</span>`).join("")}</div></div>`).join("")
     + `<p class="note" style="margin-top:10px">${day.sets.length} sets · ${fmt(day.vol)} lb moved · +${fmt(xp)} XP</p>`;
 }
 $("cal").addEventListener("click", e=>{ const b = e.target.closest("[data-day]"); if (!b || b.disabled) return; calSel = b.dataset.day; buzz(6); renderHistory(); });
