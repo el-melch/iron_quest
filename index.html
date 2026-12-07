@@ -46,8 +46,9 @@ input{font-family:var(--body)}
 .streak b{font-family:var(--display);font-size:18px}
 .streak small{display:block;font-family:var(--mono);font-size:10px;color:var(--teal);font-weight:700}
 .streak small.wk{color:var(--muted);font-weight:400}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;background:rgba(29,26,22,.08);border-radius:12px;padding:4px}
-.tabs button{border:none;background:none;padding:9px 0;border-radius:9px;font-size:15px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;background:rgba(29,26,22,.08);border-radius:12px;padding:4px}
+.tabs button{border:none;background:none;padding:9px 0;border-radius:9px;font-size:15px;white-space:nowrap}
+@media (max-width:359px){.tabs button{font-size:13px}.tabs .pip{margin-left:2px;padding:0 4px;min-width:16px}}
 .tabs button.on{background:var(--ink);color:var(--paper2)}
 .tabs .pip{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--tomato);color:#fff;font-family:var(--mono);font-size:11px;margin-left:4px}
 .panel{display:none}.panel.on{display:block}
@@ -156,6 +157,24 @@ input{font-family:var(--body)}
 .prs tr:last-child td{border:none}
 .prs th{font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 2px 4px}
 .prs th.n{text-align:right}
+.calnav{display:flex;gap:6px}
+.calnav button{width:36px;height:32px;border:2px solid var(--ink);border-radius:9px;background:#fff;font-size:16px;padding:0}
+.calnav button:disabled{opacity:.3}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dow{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center;padding-bottom:2px}
+.cal button{aspect-ratio:1;border:2px solid transparent;border-radius:10px;background:none;font-family:var(--mono);font-size:13px;padding:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink)}
+.cal button i{font-style:normal;font-size:9px;font-weight:700;color:var(--tomato);line-height:1;min-height:9px}
+.cal button.has{background:#fff;border-color:var(--ink);font-weight:700}
+.cal button.today{border-color:var(--teal)}
+.cal button.sel{background:var(--ink);color:var(--paper2);border-color:var(--ink)}
+.cal button.sel i{color:var(--mustard)}
+.cal button:disabled{opacity:.3}
+.hlift{padding:10px 0;border-bottom:2px dashed rgba(29,26,22,.2)}
+.hlift:last-child{border:none}
+.hlift .ex{font-weight:600;display:flex;align-items:center;gap:8px}
+.hlift .d{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.hlift .meta{font-family:var(--mono);font-size:12px;color:var(--muted);margin:3px 0 0 18px;line-height:1.5}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(29,26,22,.2);gap:10px}
 .setrow:last-child{border:none}
 .note{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
@@ -215,6 +234,7 @@ input{font-family:var(--body)}
     <nav class="tabs">
       <button data-tab="lift" class="on">Lift</button>
       <button data-tab="quests">Quests<span class="pip" id="qpip"></span></button>
+      <button data-tab="history">History</button>
       <button data-tab="hero">Hero</button>
     </nav>
   </header>
@@ -283,6 +303,19 @@ input{font-family:var(--body)}
           <div style="font-size:13px;opacity:.75;margin-top:8px" id="bossline"></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="panel" id="p-history">
+    <div class="card">
+      <div class="head" style="align-items:center"><h2 id="calTitle"></h2><div class="calnav"><button id="calPrev" aria-label="Previous month">‹</button><button id="calNext" aria-label="Next month">›</button></div></div>
+      <div class="cal" id="cal"></div>
+      <p class="note" id="calSum" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <div class="head"><h2 id="dayTitle"></h2><span class="tag" id="dayTag"></span></div>
+      <div id="dayDetail"></div>
     </div>
   </section>
 
@@ -640,8 +673,42 @@ function render(){
   $("achs").innerHTML = ACHS.map(a=>`<div class="ach ${s.unlocked.includes(a.id)?"got":""}"><div class="ico">${a.i}</div><div class="an">${a.n}</div><div class="ad">${a.d}</div></div>`).join("");
   $("achcount").textContent = `${s.unlocked.length} of ${ACHS.length}`;
 
+  renderHistory();
   renderLift();
 }
+
+let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1), calSel = dayKey(Date.now());
+function renderHistory(){
+  const s = state, y = calMonth.getFullYear(), m = calMonth.getMonth(), today = dayKey(Date.now());
+  const earliest = Object.keys(s.byDay).sort()[0] || today;
+  $("calTitle").textContent = calMonth.toLocaleDateString(undefined, {month:"long", year:"numeric"});
+  $("calPrev").disabled = dayKey(new Date(y, m, 0)) < earliest;
+  $("calNext").disabled = new Date(y, m+1, 1) > Date.now();
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m+1, 0).getDate();
+  let html = ["M","T","W","T","F","S","S"].map(d=>`<div class="dow">${d}</div>`).join("") + "<div></div>".repeat(lead), count = 0;
+  for (let d = 1; d <= n; d++){
+    const k = dayKey(new Date(y, m, d)), day = s.byDay[k];
+    if (day) count++;
+    html += `<button class="${day?"has":""} ${k===today?"today":""} ${k===calSel?"sel":""}" data-day="${k}" ${k>today?"disabled":""}>${d}<i>${day ? day.type || "•" : ""}</i></button>`;
+  }
+  $("cal").innerHTML = html;
+  $("calSum").textContent = count ? `${count} workout${count>1?"s":""} this month. Tap a day to see what you did.` : "No workouts this month.";
+
+  const day = s.byDay[calSel], [sy, sm, sd] = calSel.split("-").map(Number);
+  $("dayTitle").textContent = calSel === today ? "Today" : new Date(sy, sm-1, sd).toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"});
+  $("dayTag").textContent = day?.type ? `Workout ${day.type}` : "";
+  if (!day){ $("dayDetail").innerHTML = `<p class="empty">No workout logged${calSel===today?" yet":""}.</p>`; return; }
+  const byLift = new Map();
+  for (const x of [...day.sets].sort((a,b)=>a.ts-b.ts)){ const k = x.ex.trim().toLowerCase(); byLift.has(k) ? byLift.get(k).push(x) : byLift.set(k, [x]); }
+  const xp = day.sets.reduce((t,x)=>t + s.setInfo[x.id].xp, 0);
+  $("dayDetail").innerHTML = [...byLift.values()].map(ss=>`<div class="hlift">
+      <div class="ex"><span class="d" style="background:${CAT_COLOR[ss[0].cat]}"></span>${esc(ss[0].ex)}${ss.some(x=>s.setInfo[x.id].pr)?'<span class="pr">PR</span>':''}</div>
+      <div class="meta">${ss.map(x=>`${x.w>0?x.w+" lb":"BW"} × ${x.r}`).join(" · ")}</div></div>`).join("")
+    + `<p class="note" style="margin-top:10px">${day.sets.length} sets · ${fmt(day.vol)} lb moved · +${fmt(xp)} XP</p>`;
+}
+$("cal").addEventListener("click", e=>{ const b = e.target.closest("[data-day]"); if (!b || b.disabled) return; calSel = b.dataset.day; buzz(6); renderHistory(); });
+$("calPrev").addEventListener("click", ()=>{ calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()-1, 1); renderHistory(); });
+$("calNext").addEventListener("click", ()=>{ calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 1); renderHistory(); });
 
 function renderLift(){
   $("pname").textContent = cur.ex;
