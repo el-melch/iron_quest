@@ -8,13 +8,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Iron Quest">
 <meta name="theme-color" content="#e2482f">
+<script>try{const t=JSON.parse(localStorage.getItem("ironquest.prefs")||"{}").theme;if(t&&t!=="classic")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Iron Quest</title>
 <style>
 :root{
-  --paper:#f4ecd8; --paper2:#fbf6ea; --ink:#1d1a16; --muted:#6b6255;
+  --paper:#f4ecd8; --paper2:#fbf6ea; --surface:#fff; --ink:#1d1a16; --muted:#6b6255;
   --tomato:#e2482f; --mustard:#f2b134; --teal:#2a7f78; --plum:#7a3b69;
+  --ring-track:rgba(251,246,234,.2); --ring-arc:#f2b134;
   --display:"Rockwell Extra Bold","Rockwell","Copperplate","Georgia",serif;
   --body:"Avenir Next","Gill Sans","Trebuchet MS",sans-serif;
   --mono:"SF Mono","Menlo","Courier New",monospace;
@@ -224,6 +226,239 @@ input{font-family:var(--body)}
 .confetti{position:fixed;width:10px;height:14px;z-index:69;pointer-events:none;top:-20px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media print{.top,.rest,.sheet,.scrim,.toasts,.levelup{display:none!important}.panel{display:block!important}.card{box-shadow:none;break-inside:avoid}}
+
+/* themes */
+[data-theme="forge"]{
+  color-scheme:dark;
+  --paper:#121318; --paper2:#1c1e26; --surface:#252834; --ink:#f2f3f7; --muted:#959bb0;
+  --tomato:#ff6b35; --mustard:#f5b73b; --teal:#22c997; --plum:#b07aff;
+  --ring-track:rgba(255,255,255,.15); --ring-arc:#ff6b35;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Avenir Next",sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Avenir Next",sans-serif;
+}
+[data-theme="forge"] body{background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px)}
+[data-theme="forge"] .top{border-bottom:1px solid #2b2f3d}
+[data-theme="forge"] .card{border:1px solid #2b2f3d;box-shadow:0 8px 24px rgba(0,0,0,.35);border-radius:18px}
+[data-theme="forge"] .head h2{font-weight:800;letter-spacing:-.3px}
+[data-theme="forge"] .lvl{background:linear-gradient(135deg,#ff6b35,#ff3d54);color:#fff;border:2px solid rgba(255,255,255,.18);box-shadow:0 4px 12px rgba(255,107,53,.35)}
+[data-theme="forge"] .xpbar,[data-theme="forge"] .streak,[data-theme="forge"] .picker,[data-theme="forge"] .sval,[data-theme="forge"] .chip,[data-theme="forge"] .sec,[data-theme="forge"] .check,[data-theme="forge"] .stat,[data-theme="forge"] .ach.got,[data-theme="forge"] .calnav button,[data-theme="forge"] .cal button.has,[data-theme="forge"] .hlift .hsets span,[data-theme="forge"] .perow select,[data-theme="forge"] .pbtn,[data-theme="forge"] .search{background:#252834;border-color:#34394a;color:#f2f3f7;box-shadow:none}
+[data-theme="forge"] .xpbar{border-width:1px}
+[data-theme="forge"] .xpbar i{background:linear-gradient(90deg,#ff6b35,#f5b73b)}
+[data-theme="forge"] .tabs{background:#1c1e26;border:1px solid #2b2f3d}
+[data-theme="forge"] .tabs button{color:#959bb0;font-weight:700}
+[data-theme="forge"] .tabs button.on{background:#ff6b35;color:#fff}
+[data-theme="forge"] .picker{border-width:1.5px;border-radius:14px}
+[data-theme="forge"] .picker .nm{font-weight:700;letter-spacing:-.3px}
+[data-theme="forge"] .sbtn{background:#2e3345;color:#f2f3f7;border:1.5px solid #3f465c;box-shadow:none;font-weight:600}
+[data-theme="forge"] .sval{border-width:1.5px;font-weight:700}
+[data-theme="forge"] .chip{border-width:1.5px;color:#d6dae6}
+[data-theme="forge"] .chip.on{background:#f2f3f7;color:#121318;border-color:#f2f3f7}
+[data-theme="forge"] .big{background:linear-gradient(135deg,#22c997,#15a57a);color:#091a14;border:none;box-shadow:0 6px 20px rgba(34,201,151,.3);font-weight:800;letter-spacing:-.3px}
+[data-theme="forge"] .big small{color:#091a14;opacity:.8}
+[data-theme="forge"] .planrow,[data-theme="forge"] .log li,[data-theme="forge"] .quest,[data-theme="forge"] .prs td,[data-theme="forge"] .hlift,[data-theme="forge"] .perow,[data-theme="forge"] .setrow{border-bottom-color:rgba(255,255,255,.1)}
+[data-theme="forge"] .planrow .pc,[data-theme="forge"] .qmeta{color:#f5b73b}
+[data-theme="forge"] .planrow.done .check,[data-theme="forge"] .quest.done .check{background:#22c997;color:#091a14;border-color:#22c997}
+[data-theme="forge"] .qbar,[data-theme="forge"] .stat .sb{background:rgba(255,255,255,.1)}
+[data-theme="forge"] .boss{background:linear-gradient(135deg,#2b151a,#19131d);color:#f2f3f7;border-color:#ff6b35}
+[data-theme="forge"] .hp{border-color:rgba(255,255,255,.25);background:#121318}
+[data-theme="forge"] .ach{border-color:rgba(255,255,255,.2)}
+[data-theme="forge"] .cal button.sel{background:#ff6b35;color:#fff;border-color:#ff6b35}
+[data-theme="forge"] .cal button.sel i{color:#fff}
+[data-theme="forge"] .pr{color:#121318;border:none}
+[data-theme="forge"] .rest{background:#252834;color:#f2f3f7;border:1.5px solid #ff6b35;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+[data-theme="forge"] .rest.done{background:#ff6b35;color:#121318;border-color:#fff}
+[data-theme="forge"] .rest .rb button{border-color:rgba(255,255,255,.35);color:inherit}
+[data-theme="forge"] .sheet{border:1px solid #34394a;border-bottom:none}
+[data-theme="forge"] .shead{border-bottom:1px solid #2b2f3d}
+[data-theme="forge"] .grab::before{background:rgba(255,255,255,.25)}
+[data-theme="forge"] .opt,[data-theme="forge"] .optrow{border-bottom-color:rgba(255,255,255,.08)}
+[data-theme="forge"] .custom{border-color:#3f465c}
+[data-theme="forge"] .toast{border:1px solid #3f465c;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+[data-theme="forge"] .levelup{background:rgba(12,13,18,.88)}
+[data-theme="forge"] .levelup .box{background:#1c1e26;color:#f2f3f7;border:2px solid #f5b73b;box-shadow:0 12px 36px rgba(0,0,0,.6)}
+[data-theme="forge"] .levelup h2{color:#f5b73b;text-shadow:none}
+[data-theme="forge"] .sbtn:active,[data-theme="forge"] .big:active,[data-theme="forge"] .chip:active,[data-theme="forge"] .picker:active,[data-theme="forge"] .sec:active{transform:scale(.98);box-shadow:none}
+
+[data-theme="rpg"]{
+  color-scheme:dark;
+  --paper:#090d24; --paper2:#15235c; --surface:#0c1540; --ink:#f5f8ff; --muted:#9bb2e8;
+  --tomato:#ff5263; --mustard:#ffd447; --teal:#3ce0b5; --plum:#c48bff;
+  --ring-track:rgba(238,244,255,.2); --ring-arc:#ffd447;
+  --display:"SF Mono","Menlo","Courier New",monospace;
+  --body:"Avenir Next","Trebuchet MS",sans-serif;
+}
+[data-theme="rpg"] body{background-image:linear-gradient(180deg,#0c1233 0%,#06091a 100%);background-size:auto}
+[data-theme="rpg"] .top{background:#0c1336;border-bottom:3px solid #dce6ff}
+[data-theme="rpg"] .card{background:linear-gradient(180deg,#1d3180 0%,#101c4d 100%);border:3px solid #eef4ff;border-radius:10px;box-shadow:inset 0 0 0 2px #091030,0 4px 0 #050817}
+[data-theme="rpg"] .lvl{background:#d93648;color:#fff;border:3px solid #eef4ff;box-shadow:2px 2px 0 #050817;border-radius:10px}
+[data-theme="rpg"] .xpbar,[data-theme="rpg"] .streak,[data-theme="rpg"] .picker,[data-theme="rpg"] .sval,[data-theme="rpg"] .chip,[data-theme="rpg"] .sec,[data-theme="rpg"] .check,[data-theme="rpg"] .stat,[data-theme="rpg"] .ach.got,[data-theme="rpg"] .calnav button,[data-theme="rpg"] .cal button.has,[data-theme="rpg"] .hlift .hsets span,[data-theme="rpg"] .perow select,[data-theme="rpg"] .pbtn,[data-theme="rpg"] .search{background:#0c1540;border:2px solid #9ab4f0;color:#f5f8ff;box-shadow:2px 2px 0 #050817;border-radius:8px}
+[data-theme="rpg"] .xpbar i{background:linear-gradient(90deg,#ffd447,#fff099)}
+[data-theme="rpg"] .tabs{background:#091030;border:2px solid #5974bd;border-radius:10px}
+[data-theme="rpg"] .tabs button{color:#9bb2e8;font-size:13px;font-weight:700}
+[data-theme="rpg"] .tabs button.on{background:#ffd447;color:#091030}
+[data-theme="rpg"] .picker{border-color:#eef4ff}
+[data-theme="rpg"] .picker .nm{font-size:19px}
+[data-theme="rpg"] .sbtn{background:#2946a8;color:#ffd447;border:2px solid #eef4ff;border-radius:8px;box-shadow:2px 2px 0 #050817}
+[data-theme="rpg"] .sval{border-color:#eef4ff;color:#ffd447;font-size:34px}
+[data-theme="rpg"] .chip.on{background:#ffd447;color:#091030;border-color:#ffd447}
+[data-theme="rpg"] .big{background:linear-gradient(180deg,#2ac998,#1b916e);color:#fff;border:3px solid #eef4ff;border-radius:10px;box-shadow:3px 3px 0 #050817;font-size:24px;text-shadow:1px 1px 0 #0a3b2c}
+[data-theme="rpg"] .planrow,[data-theme="rpg"] .log li,[data-theme="rpg"] .quest,[data-theme="rpg"] .prs td,[data-theme="rpg"] .hlift,[data-theme="rpg"] .perow,[data-theme="rpg"] .setrow{border-bottom:2px dashed rgba(155,178,232,.25)}
+[data-theme="rpg"] .planrow .pc,[data-theme="rpg"] .qmeta{color:#ffd447}
+[data-theme="rpg"] .planrow.done .check,[data-theme="rpg"] .quest.done .check{background:#3ce0b5;color:#091030;border-color:#eef4ff}
+[data-theme="rpg"] .qbar,[data-theme="rpg"] .stat .sb{background:rgba(155,178,232,.2)}
+[data-theme="rpg"] .boss{background:linear-gradient(180deg,#611428 0%,#2d0a16 100%);color:#f5f8ff;border-color:#eef4ff}
+[data-theme="rpg"] .hp{border-color:#eef4ff;background:#1a0710}
+[data-theme="rpg"] .ach{border-color:rgba(155,178,232,.35)}
+[data-theme="rpg"] .cal button.sel{background:#ffd447;color:#091030;border-color:#eef4ff}
+[data-theme="rpg"] .cal button.sel i{color:#091030}
+[data-theme="rpg"] .pr{color:#091030;border-color:#eef4ff}
+[data-theme="rpg"] .rest{background:#15235c;color:#f5f8ff;border:3px solid #eef4ff;border-radius:10px;box-shadow:4px 4px 0 #050817}
+[data-theme="rpg"] .rest.done{background:#d93648;color:#fff;border-color:#eef4ff}
+[data-theme="rpg"] .rest .rb button{border-color:#eef4ff;color:#fff;border-radius:8px}
+[data-theme="rpg"] .sheet{background:linear-gradient(180deg,#1d3180 0%,#101c4d 100%);border:3px solid #eef4ff;border-bottom:none;border-radius:14px 14px 0 0}
+[data-theme="rpg"] .shead{border-bottom:2px solid #9ab4f0}
+[data-theme="rpg"] .grab::before{background:rgba(238,244,255,.45)}
+[data-theme="rpg"] .opt,[data-theme="rpg"] .optrow{border-bottom-color:rgba(155,178,232,.2)}
+[data-theme="rpg"] .custom{border-color:#9ab4f0}
+[data-theme="rpg"] .toast{background:#15235c;border:3px solid #eef4ff;border-radius:10px;box-shadow:4px 4px 0 #050817}
+[data-theme="rpg"] .levelup{background:rgba(6,9,26,.88)}
+[data-theme="rpg"] .levelup .box{background:linear-gradient(180deg,#1d3180 0%,#101c4d 100%);color:#f5f8ff;border:4px solid #eef4ff;border-radius:12px;box-shadow:6px 6px 0 #050817}
+[data-theme="rpg"] .levelup h2{color:#ffd447;text-shadow:3px 3px 0 #050817}
+
+[data-theme="slate"]{
+  --paper:#f2f4f7; --paper2:#ffffff; --surface:#f9fafb; --ink:#111827; --muted:#6b7280;
+  --tomato:#ef4444; --mustard:#f59e0b; --teal:#2563eb; --plum:#7c3aed;
+  --ring-track:rgba(255,255,255,.2); --ring-arc:#60a5fa;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+}
+[data-theme="slate"] body{background-image:none}
+[data-theme="slate"] .top{background:rgba(242,244,247,.94);backdrop-filter:blur(10px);border-bottom:1px solid #e5e7eb}
+[data-theme="slate"] .card{border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 2px 10px rgba(17,24,39,.05)}
+[data-theme="slate"] .head h2{font-weight:700;letter-spacing:-.3px}
+[data-theme="slate"] .lvl{background:#111827;color:#fff;border:none;box-shadow:none}
+[data-theme="slate"] .xpbar{border:none;background:#e5e7eb;height:10px}
+[data-theme="slate"] .xpbar i{background:linear-gradient(90deg,#2563eb,#60a5fa)}
+[data-theme="slate"] .streak,[data-theme="slate"] .stat,[data-theme="slate"] .ach.got,[data-theme="slate"] .calnav button,[data-theme="slate"] .cal button.has,[data-theme="slate"] .hlift .hsets span,[data-theme="slate"] .perow select,[data-theme="slate"] .pbtn,[data-theme="slate"] .search{border:1px solid #e5e7eb;box-shadow:none;background:#fff}
+[data-theme="slate"] .tabs{background:#e5e7eb;border-radius:12px}
+[data-theme="slate"] .tabs button{font-weight:600;color:#4b5563}
+[data-theme="slate"] .tabs button.on{background:#fff;color:#111827;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+[data-theme="slate"] .picker{border:1px solid #e5e7eb;box-shadow:none;background:#f9fafb}
+[data-theme="slate"] .picker .nm{font-weight:700;letter-spacing:-.3px}
+[data-theme="slate"] .sbtn{background:#f3f4f6;border:1px solid #d1d5db;box-shadow:none;font-weight:500;border-radius:14px}
+[data-theme="slate"] .sval{border:1px solid #d1d5db;background:#fff;font-weight:700;border-radius:14px}
+[data-theme="slate"] .chip{border:1px solid #d1d5db;box-shadow:none;background:#fff;font-weight:600}
+[data-theme="slate"] .chip.on{background:#111827;color:#fff;border-color:#111827}
+[data-theme="slate"] .big{background:#2563eb;color:#fff;border:none;box-shadow:0 4px 14px rgba(37,99,235,.3);font-weight:700;border-radius:14px}
+[data-theme="slate"] .sec{border:1px solid #d1d5db;box-shadow:none;background:#fff;font-weight:600}
+[data-theme="slate"] .check{border:2px solid #d1d5db}
+[data-theme="slate"] .planrow.done .check,[data-theme="slate"] .quest.done .check{border-color:#2563eb}
+[data-theme="slate"] .planrow,[data-theme="slate"] .log li,[data-theme="slate"] .quest,[data-theme="slate"] .prs td,[data-theme="slate"] .hlift,[data-theme="slate"] .perow,[data-theme="slate"] .setrow{border-bottom:1px solid #f3f4f6}
+[data-theme="slate"] .boss{background:#111827;color:#fff;border:none}
+[data-theme="slate"] .pr{border:none;color:#111827}
+[data-theme="slate"] .rest{background:#111827;color:#fff;box-shadow:0 8px 24px rgba(17,24,39,.25)}
+[data-theme="slate"] .sheet{border:1px solid #e5e7eb;border-bottom:none;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+[data-theme="slate"] .shead{border-bottom:1px solid #e5e7eb}
+[data-theme="slate"] .toast{border:1px solid #e5e7eb;box-shadow:0 8px 24px rgba(17,24,39,.12)}
+[data-theme="slate"] .levelup{background:rgba(242,244,247,.9)}
+[data-theme="slate"] .levelup .box{background:#fff;border:1px solid #e5e7eb;box-shadow:0 16px 40px rgba(17,24,39,.16)}
+[data-theme="slate"] .levelup h2{color:#2563eb;text-shadow:none}
+[data-theme="slate"] .sbtn:active,[data-theme="slate"] .big:active,[data-theme="slate"] .chip:active,[data-theme="slate"] .picker:active,[data-theme="slate"] .sec:active{transform:scale(.98);box-shadow:none}
+
+[data-theme="matcha"]{
+  --paper:#e8ede4; --paper2:#f9faf6; --surface:#ffffff; --ink:#1c2b22; --muted:#5c6e62;
+  --tomato:#d95d39; --mustard:#e3a83b; --teal:#286b4e; --plum:#784f70;
+  --ring-track:rgba(249,250,246,.22); --ring-arc:#e3a83b;
+  --display:"Georgia","Iowan Old Style",serif;
+  --body:"Avenir Next","Gill Sans",sans-serif;
+}
+[data-theme="matcha"] body{background-image:radial-gradient(rgba(28,43,34,.05) 1px,transparent 1px)}
+[data-theme="matcha"] .top{border-bottom:2px solid #1c2b22}
+[data-theme="matcha"] .card{border:2px solid #1c2b22;border-radius:18px;box-shadow:3px 3px 0 rgba(28,43,34,.18)}
+[data-theme="matcha"] .lvl{background:#d95d39;color:#f9faf6;border:2px solid #1c2b22;box-shadow:2px 2px 0 rgba(28,43,34,.25)}
+[data-theme="matcha"] .xpbar{border:2px solid #1c2b22;background:#fff}
+[data-theme="matcha"] .xpbar i{background:#286b4e}
+[data-theme="matcha"] .streak,[data-theme="matcha"] .picker,[data-theme="matcha"] .sval,[data-theme="matcha"] .chip,[data-theme="matcha"] .sec,[data-theme="matcha"] .ach.got{border-color:#1c2b22;box-shadow:2px 2px 0 rgba(28,43,34,.15)}
+[data-theme="matcha"] .tabs{background:rgba(28,43,34,.08)}
+[data-theme="matcha"] .tabs button.on{background:#1c2b22;color:#f9faf6}
+[data-theme="matcha"] .sbtn{background:#d6e2cf;border:2px solid #1c2b22;box-shadow:2px 2px 0 rgba(28,43,34,.18)}
+[data-theme="matcha"] .big{background:#286b4e;color:#f9faf6;border:2px solid #1c2b22;box-shadow:3px 3px 0 rgba(28,43,34,.25)}
+[data-theme="matcha"] .planrow,[data-theme="matcha"] .log li,[data-theme="matcha"] .quest,[data-theme="matcha"] .prs td,[data-theme="matcha"] .hlift,[data-theme="matcha"] .perow,[data-theme="matcha"] .setrow{border-bottom:1.5px dashed rgba(28,43,34,.18)}
+[data-theme="matcha"] .check{border:2px solid #1c2b22}
+[data-theme="matcha"] .boss{background:#1c2b22;color:#f9faf6}
+[data-theme="matcha"] .rest{background:#1c2b22;color:#f9faf6;box-shadow:3px 3px 0 #d95d39}
+[data-theme="matcha"] .sheet{border:2px solid #1c2b22;border-bottom:none}
+[data-theme="matcha"] .toast{border:2px solid #1c2b22;box-shadow:3px 3px 0 rgba(28,43,34,.2)}
+[data-theme="matcha"] .levelup{background:rgba(232,237,228,.9)}
+[data-theme="matcha"] .levelup .box{background:#f9faf6;border:3px solid #1c2b22;box-shadow:6px 6px 0 rgba(28,43,34,.22)}
+[data-theme="matcha"] .levelup h2{color:#286b4e;text-shadow:none}
+
+[data-theme="phantom"]{
+  color-scheme:dark;
+  --paper:#0b0b0e; --paper2:#141418; --surface:#0b0b0e; --ink:#ffffff; --muted:#a6a6b3;
+  --tomato:#e60012; --mustard:#ffe600; --teal:#00d9ff; --plum:#c45cff;
+  --ring-track:rgba(255,255,255,.2); --ring-arc:#ffe600;
+  --display:"Impact","Arial Narrow","Helvetica Neue",sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+}
+[data-theme="phantom"] body{background-image:repeating-linear-gradient(-45deg,rgba(230,0,18,.08) 0 12px,transparent 12px 24px);background-size:auto}
+[data-theme="phantom"] .top{background:#0b0b0e;border-bottom:4px solid #e60012}
+[data-theme="phantom"] .card{background:#141418;border:3px solid #fff;border-radius:2px;box-shadow:5px 5px 0 #e60012}
+[data-theme="phantom"] .head h2{text-transform:uppercase;letter-spacing:.8px;display:inline-block;background:#e60012;color:#fff;padding:2px 10px;transform:skew(-8deg);box-shadow:3px 3px 0 #fff}
+[data-theme="phantom"] .head .tag{color:#ffe600}
+[data-theme="phantom"] .lvl{background:#e60012;color:#fff;border:3px solid #fff;border-radius:2px;transform:skew(-8deg);box-shadow:3px 3px 0 #fff}
+[data-theme="phantom"] .ttl{text-transform:uppercase;letter-spacing:.5px}
+[data-theme="phantom"] .xpbar{background:#0b0b0e;border:2px solid #fff;border-radius:2px;transform:skew(-10deg)}
+[data-theme="phantom"] .xpbar i{background:linear-gradient(90deg,#e60012,#ffe600)}
+[data-theme="phantom"] .streak{background:#0b0b0e;border:2px solid #fff;border-radius:2px;transform:skew(-6deg);box-shadow:3px 3px 0 #e60012}
+[data-theme="phantom"] .streak small{color:#ffe600}
+[data-theme="phantom"] .tabs{background:#141418;border:2px solid #fff;border-radius:2px;padding:3px}
+[data-theme="phantom"] .tabs button{color:#fff;text-transform:uppercase;letter-spacing:.5px;border-radius:0;font-size:14px}
+[data-theme="phantom"] .tabs button.on{background:#e60012;color:#fff;transform:skew(-8deg);box-shadow:2px 2px 0 #fff}
+[data-theme="phantom"] .tabs .pip{background:#ffe600;color:#0b0b0e;border-radius:2px;font-weight:700}
+[data-theme="phantom"] .picker,[data-theme="phantom"] .sval,[data-theme="phantom"] .chip,[data-theme="phantom"] .sec,[data-theme="phantom"] .check,[data-theme="phantom"] .stat,[data-theme="phantom"] .ach.got,[data-theme="phantom"] .calnav button,[data-theme="phantom"] .cal button.has,[data-theme="phantom"] .hlift .hsets span,[data-theme="phantom"] .perow select,[data-theme="phantom"] .pbtn,[data-theme="phantom"] .search{background:#0b0b0e;border:2px solid #fff;border-radius:2px;color:#fff;box-shadow:3px 3px 0 #e60012}
+[data-theme="phantom"] .picker{border-width:3px}
+[data-theme="phantom"] .picker .nm{text-transform:uppercase;letter-spacing:.4px}
+[data-theme="phantom"] .howto{color:#ffe600}
+[data-theme="phantom"] .sbtn{background:#fff;color:#0b0b0e;border:3px solid #0b0b0e;border-radius:2px;box-shadow:3px 3px 0 #e60012;font-size:30px}
+[data-theme="phantom"] .sval{border-width:3px;color:#ffe600;box-shadow:none}
+[data-theme="phantom"] .chip{box-shadow:2px 2px 0 #e60012}
+[data-theme="phantom"] .chip.on{background:#e60012;color:#fff;border-color:#fff;box-shadow:2px 2px 0 #fff}
+[data-theme="phantom"] .big{background:#e60012;color:#fff;border:3px solid #fff;border-radius:2px;box-shadow:5px 5px 0 #fff;text-transform:uppercase;letter-spacing:1.2px;transform:skew(-4deg)}
+[data-theme="phantom"] .big small{color:#ffe600;opacity:1}
+[data-theme="phantom"] .planrow,[data-theme="phantom"] .log li,[data-theme="phantom"] .quest,[data-theme="phantom"] .prs td,[data-theme="phantom"] .hlift,[data-theme="phantom"] .perow,[data-theme="phantom"] .setrow{border-bottom:2px dashed rgba(255,255,255,.22)}
+[data-theme="phantom"] .planrow .pc,[data-theme="phantom"] .qmeta,[data-theme="phantom"] .log .xp{color:#ffe600}
+[data-theme="phantom"] .planrow.done .check,[data-theme="phantom"] .quest.done .check{background:#e60012;color:#fff;border-color:#fff}
+[data-theme="phantom"] .qbar,[data-theme="phantom"] .stat .sb{background:rgba(255,255,255,.15);border-radius:0}
+[data-theme="phantom"] .qbar i{background:#e60012}
+[data-theme="phantom"] .boss{background:#e60012;color:#fff;border:3px solid #fff;box-shadow:6px 6px 0 #0b0b0e}
+[data-theme="phantom"] .boss .head h2{background:#0b0b0e;color:#fff;box-shadow:3px 3px 0 #ffe600}
+[data-theme="phantom"] .boss .tag{color:#ffe600}
+[data-theme="phantom"] .bossface{filter:drop-shadow(4px 4px 0 #0b0b0e)}
+[data-theme="phantom"] .hp{border:3px solid #fff;border-radius:0;background:#0b0b0e}
+[data-theme="phantom"] .hp i{background:#ffe600}
+[data-theme="phantom"] .ach{border:2px dashed rgba(255,255,255,.3);border-radius:2px}
+[data-theme="phantom"] .cal button{border-radius:2px}
+[data-theme="phantom"] .cal button i{color:#ffe600}
+[data-theme="phantom"] .cal button.today{border-color:#ffe600}
+[data-theme="phantom"] .cal button.sel{background:#e60012;color:#fff;border-color:#fff;box-shadow:2px 2px 0 #fff}
+[data-theme="phantom"] .pr{background:#ffe600;color:#0b0b0e;border:2px solid #0b0b0e;border-radius:2px;font-weight:900}
+[data-theme="phantom"] .rest{background:#0b0b0e;color:#fff;border:3px solid #fff;border-radius:2px;box-shadow:5px 5px 0 #e60012}
+[data-theme="phantom"] .rest.done{background:#e60012;color:#fff;border-color:#fff;box-shadow:5px 5px 0 #ffe600}
+[data-theme="phantom"] .rest .rb button{border-radius:2px;border-color:#fff;color:#fff}
+[data-theme="phantom"] .sheet{background:#141418;border:3px solid #fff;border-bottom:none;border-radius:4px 4px 0 0}
+[data-theme="phantom"] .shead{border-bottom:3px solid #e60012}
+[data-theme="phantom"] .grab::before{background:#e60012}
+[data-theme="phantom"] .opt,[data-theme="phantom"] .optrow{border-bottom-color:rgba(255,255,255,.15)}
+[data-theme="phantom"] .custom{border-color:#e60012;border-radius:2px}
+[data-theme="phantom"] .toast{background:#0b0b0e;border:3px solid #fff;border-radius:2px;box-shadow:5px 5px 0 #e60012}
+[data-theme="phantom"] .toast small{color:#ffe600}
+[data-theme="phantom"] .levelup{background:rgba(11,11,14,.9)}
+[data-theme="phantom"] .levelup .box{background:#e60012;color:#fff;border:4px solid #fff;border-radius:2px;box-shadow:8px 8px 0 #ffe600;transform:rotate(-2deg)}
+[data-theme="phantom"] .levelup .tag{color:#ffe600}
+[data-theme="phantom"] .levelup h2{color:#ffe600;text-shadow:4px 4px 0 #0b0b0e}
+[data-theme="phantom"] .levelup .big{background:#0b0b0e;color:#fff;box-shadow:4px 4px 0 #ffe600}
+[data-theme="phantom"] .sbtn:active,[data-theme="phantom"] .big:active,[data-theme="phantom"] .chip:active,[data-theme="phantom"] .picker:active,[data-theme="phantom"] .sec:active{transform:translate(2px,2px);box-shadow:0 0 0 transparent}
 </style>
 </head>
 <body>
@@ -353,6 +588,7 @@ input{font-family:var(--body)}
       <div class="head"><h2>Settings</h2></div>
       <div class="setrow"><span>Sync</span><button class="chip" id="syncBtn">Sign in with Google</button></div>
       <p class="note" id="syncNote" style="margin:-2px 0 8px"></p>
+      <div class="setrow" style="flex-wrap:wrap"><span>Theme</span><div class="chips" style="margin:0;max-width:100%" id="themeChips"></div></div>
       <div class="setrow"><span>Workouts per week</span><div class="chips" style="margin:0;flex:none" id="goalChips"></div></div>
       <div class="setrow"><span>Workout plan</span><button class="chip" id="planBtn">On</button></div>
       <div class="setrow" style="flex-wrap:wrap"><span>Rest timer</span><div class="chips" style="margin:0;flex:none" id="restChips"></div></div>
@@ -367,7 +603,7 @@ input{font-family:var(--body)}
 </div>
 
 <div class="rest" id="rest">
-  <svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" stroke="rgba(251,246,234,.2)"/><circle id="ringArc" cx="27" cy="27" r="23" stroke="#f2b134" stroke-linecap="round" transform="rotate(-90 27 27)" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>
+  <svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" stroke="var(--ring-track)"/><circle id="ringArc" cx="27" cy="27" r="23" stroke="var(--ring-arc)" stroke-linecap="round" transform="rotate(-90 27 27)" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>
   <div><div class="rl" id="restLabel">Resting</div><div class="time" id="restTime">1:30</div></div>
   <div class="rb"><button id="rPlus">+30</button><button id="rSkip">Done</button></div>
 </div>
@@ -422,7 +658,23 @@ const KEY = "ironquest.v1", PREF = "ironquest.prefs";
 const cloud = {status:{state:"loading"}, signIn(){ toast("Sync unavailable", "Couldn't reach Google. Check your connection and reload."); }, signOut(){},
   put(){}, del(){}, clearSets(){}, putCustom(){}, delCustom(){}, putPrefs(){}};
 let sets = JSON.parse(localStorage.getItem(KEY) || "[]");
-let prefs = Object.assign({rest:90, autoRest:true, weekGoal:3, plan:true}, JSON.parse(localStorage.getItem(PREF) || "{}"));
+let prefs = Object.assign({rest:90, autoRest:true, weekGoal:3, plan:true, theme:"classic"}, JSON.parse(localStorage.getItem(PREF) || "{}"));
+const THEMES = [
+  ["classic","Classic","#e2482f"],
+  ["forge","Forge","#121318"],
+  ["rpg","16-Bit","#0c1336"],
+  ["phantom","Phantom","#0b0b0e"],
+  ["slate","Slate","#f2f4f7"],
+  ["matcha","Matcha","#e8ede4"],
+];
+function applyTheme(){
+  const t = THEMES.some(x=>x[0]===prefs.theme) ? prefs.theme : "classic";
+  if (t === "classic") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = THEMES.find(x=>x[0]===t)[2];
+}
+applyTheme();
 const save = () => localStorage.setItem(KEY, JSON.stringify(sets));
 const savePrefs = () => { localStorage.setItem(PREF, JSON.stringify(prefs)); cloud.putPrefs(prefs); };
 const CUSTOM = "ironquest.custom";
@@ -776,7 +1028,8 @@ function floatXp(n, el){
   document.body.appendChild(f); setTimeout(()=>f.remove(), 1400);
 }
 function confetti(){
-  const cols = ["#e2482f","#f2b134","#2a7f78","#7a3b69","#1d1a16"];
+  const cs = getComputedStyle(document.documentElement);
+  const cols = ["--tomato","--mustard","--teal","--plum","--ink"].map(v=>cs.getPropertyValue(v).trim()||"#e2482f");
   for (let i=0;i<60;i++){
     const c = document.createElement("div"); c.className = "confetti";
     c.style.left = Math.random()*100+"vw"; c.style.background = cols[i%5];
@@ -1020,6 +1273,8 @@ document.addEventListener("visibilitychange", ()=>{
 
 /* settings */
 function renderSettings(){
+  const curTheme = THEMES.some(x=>x[0]===prefs.theme) ? prefs.theme : "classic";
+  $("themeChips").innerHTML = THEMES.map(([id,name])=>`<button class="chip ${curTheme===id?"on":""}" data-theme-pick="${id}">${name}</button>`).join("");
   $("goalChips").innerHTML = [2,3,4,5].map(v=>`<button class="chip ${prefs.weekGoal===v?"on":""}" data-goal="${v}">${v}</button>`).join("");
   $("planBtn").textContent = prefs.plan ? "On" : "Off"; $("planBtn").classList.toggle("on", prefs.plan);
   $("restChips").innerHTML = [30,60,90,120,180].map(v=>`<button class="chip ${prefs.rest===v?"on":""}" data-rest="${v}">${fmtRest(v)}</button>`).join("");
@@ -1041,10 +1296,11 @@ $("syncBtn").addEventListener("click", ()=>{
 function applyCloud({sets: s, custom: c, prefs: p}){
   if (s){ sets = s; save(); }
   if (c){ custom = c; saveCustom(); }
-  if (p){ Object.assign(prefs, p); localStorage.setItem(PREF, JSON.stringify(prefs)); renderSettings(); }
+  if (p){ Object.assign(prefs, p); localStorage.setItem(PREF, JSON.stringify(prefs)); applyTheme(); renderSettings(); }
   state = derive(); render();
   if ($("sheet").classList.contains("on") && !editing) buildList();
 }
+$("themeChips").addEventListener("click", e=>{ const b = e.target.closest("[data-theme-pick]"); if (!b) return; prefs.theme = b.dataset.themePick; applyTheme(); savePrefs(); renderSettings(); buzz(8); });
 $("restChips").addEventListener("click", e=>{ const b = e.target.closest("[data-rest]"); if (!b) return; prefs.rest = +b.dataset.rest; savePrefs(); renderSettings(); });
 $("autoRest").addEventListener("click", e=>{ const b = e.target.closest("[data-auto]"); if (!b) return; prefs.autoRest = +b.dataset.auto; savePrefs(); renderSettings(); });
 const rederive = () => { savePrefs(); state = derive(); render(); renderSettings(); };
