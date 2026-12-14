@@ -257,7 +257,7 @@ input{font-family:var(--body)}
         <div class="lbl"><span class="tag">Weight · lb</span><span class="tag" id="bwnote"></span></div>
         <div class="srow">
           <button class="sbtn" data-step="-1">−</button>
-          <input class="sval" id="w" type="number" inputmode="decimal" min="0" step="2.5" value="45">
+          <input class="sval" id="w" type="number" inputmode="decimal" min="0" step="any" value="45">
           <button class="sbtn" data-step="1">+</button>
         </div>
         <div class="chips">
@@ -446,6 +446,7 @@ const prevWeek = w => weekStart(w - 1).getTime();
 const e1rm = (w,r) => w * (1 + r/30);
 const vol = s => s.w > 0 ? s.w * s.r : s.r * 20; // bodyweight sets count as ~20 lb per rep
 const fmt = n => Math.round(n).toLocaleString();
+const fmtRest = v => v < 120 ? v + "s" : v / 60 + "m";
 const multFor = weeks => Math.min(1.5, 1 + 0.1 * weeks);
 const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function hash(str){ let h = 2166136261; for (const c of str){ h ^= c.charCodeAt(0); h = Math.imul(h,16777619); } return h >>> 0; }
@@ -631,8 +632,10 @@ if (firstOpen){ cur = {ex:firstOpen.ex, cat:firstOpen.cat}; $("w").value = first
 
 const nextMult = () => state.weekMult;
 
+let renderedDay = dayKey(Date.now());
 function render(){
   const s = state, today = dayKey(Date.now());
+  renderedDay = today;
   $("lvl").textContent = s.level;
   $("title").textContent = titleFor(s.level);
   const lo = xpForLevel(s.level), hi = xpForLevel(s.level+1);
@@ -742,17 +745,18 @@ $("calPrev").addEventListener("click", ()=>{ calMonth = new Date(calMonth.getFul
 $("calNext").addEventListener("click", ()=>{ calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 1); renderHistory(); });
 
 function renderLift(){
+  cur.cat = EX[cur.ex] || findCustom(cur.ex)?.cat || cur.cat;
   $("pname").textContent = cur.ex;
   $("pdot").style.background = CAT_COLOR[cur.cat];
   $("howto").href = HOWTO[cur.ex] ? `https://www.strengthlog.com/${HOWTO[cur.ex]}/` : "https://www.strengthlog.com/?s=" + encodeURIComponent(cur.ex);
   const last = state.lastOf[cur.ex.toLowerCase()], best = state.bestSet[cur.ex.toLowerCase()];
   $("lastline").innerHTML = last ? `Last: ${last.w>0?last.w+" lb":"BW"} × ${last.r}${best?` · Est. max ${fmt(best.est)} lb`:""}` : "First time on this lift. Pick a starting weight.";
   $("repeat").disabled = !state.last;
-  $("restLen").textContent = prefs.rest+"s";
+  $("restLen").textContent = fmtRest(prefs.rest);
   updatePreview();
 }
 function updatePreview(){
-  const w = +$("w").value || 0, r = +$("r").value || 0;
+  const w = clampW(+$("w").value || 0), r = Math.max(0, +$("r").value || 0);
   $("bwnote").textContent = w === 0 ? "Bodyweight" : "";
   if (!r){ $("preview").textContent = ""; return; }
   const base = Math.round((10 + vol({w,r})/10) * nextMult());
@@ -893,7 +897,7 @@ function buildList(){
 }
 function pick(ex, cat){
   cur = {ex, cat};
-  const last = state.lastOf[ex.toLowerCase()], planned = prefs.plan && state.plan.items.find(i=>i.ex===ex);
+  const last = state.lastOf[ex.toLowerCase()], planned = prefs.plan && state.plan.items.find(i=>i.ex.toLowerCase()===ex.toLowerCase());
   if (planned){ $("w").value = planned.w; $("r").value = planned.reps; }
   else if (last){ $("w").value = last.w; $("r").value = last.r; }
   closeSheet(); renderLift(); buzz(10);
@@ -969,7 +973,7 @@ function removeLift(){
   const old = editing, n = setsOf(old).length;
   if (!confirm(n ? `Remove ${old} from your list? Your ${n} logged set${n===1?"":"s"} stay in your history.` : `Remove ${old} from your list?`)) return;
   custom = custom.filter(x=>x.ex.toLowerCase()!==old.toLowerCase()); saveCustom(); cloud.delCustom([{ex:old}]);
-  editing = null; buildList();
+  editing = null; buildList(); renderPlanEditor();
 }
 
 /* rest timer */
@@ -999,15 +1003,28 @@ function tickRest(){
 $("restBtn").addEventListener("click", ()=>{ unlockAudio(); startRest(prefs.rest); });
 $("rPlus").addEventListener("click", ()=>{ if (rang){ startRest(30); } else { restEnd += 30000; restTotal += 30; } tickRest(); });
 $("rSkip").addEventListener("click", stopRest);
-document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && $("rest").classList.contains("on")) tickRest(); });
+document.addEventListener("visibilitychange", ()=>{
+  if (document.hidden) return;
+  if ($("rest").classList.contains("on")) tickRest();
+  const today = dayKey(Date.now());
+  if (today !== renderedDay){
+    if (calSel === renderedDay) calSel = today;
+    const now = new Date();
+    if (calMonth.getFullYear() === +renderedDay.slice(0,4) && calMonth.getMonth() === +renderedDay.slice(5,7)-1) calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    state = derive();
+    const open = prefs.plan && !state.byDay[today] && state.plan.items.find(i=>i.done<i.sets);
+    if (open){ cur = {ex:open.ex, cat:open.cat}; $("w").value = open.w; $("r").value = open.reps; }
+    render();
+  }
+});
 
 /* settings */
 function renderSettings(){
   $("goalChips").innerHTML = [2,3,4,5].map(v=>`<button class="chip ${prefs.weekGoal===v?"on":""}" data-goal="${v}">${v}</button>`).join("");
   $("planBtn").textContent = prefs.plan ? "On" : "Off"; $("planBtn").classList.toggle("on", prefs.plan);
-  $("restChips").innerHTML = [30,60,90,120,180].map(v=>`<button class="chip ${prefs.rest===v?"on":""}" data-rest="${v}">${v<120?v+"s":v/60+"m"}</button>`).join("");
+  $("restChips").innerHTML = [30,60,90,120,180].map(v=>`<button class="chip ${prefs.rest===v?"on":""}" data-rest="${v}">${fmtRest(v)}</button>`).join("");
   $("autoRest").innerHTML = [[0,"Off"],[1,"Every set"],[3,"Every 3rd"]].map(([v,t])=>`<button class="chip ${+prefs.autoRest===v?"on":""}" data-auto="${v}">${t}</button>`).join("");
-  $("restLen").textContent = prefs.rest+"s";
+  $("restLen").textContent = fmtRest(prefs.rest);
 }
 function renderSync(){
   const st = cloud.status, b = $("syncBtn");
@@ -1100,7 +1117,9 @@ $("planEdit").addEventListener("click", ()=>{
   window.scrollTo({top});
 });
 $("exportBtn").addEventListener("click", async ()=>{
-  const json = JSON.stringify({app:"ironquest", v:2, sets, custom}, null, 0);
+  const payload = {app:"ironquest", v:2, sets, custom};
+  if (prefs.planDays) payload.planDays = prefs.planDays;
+  const json = JSON.stringify(payload, null, 0);
   const file = new File([json], `iron-quest-backup-${dayKey(Date.now())}.json`, {type:"application/json"});
   try { if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Iron Quest backup"}); return; } } catch(e){ if (e.name==="AbortError") return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
@@ -1117,6 +1136,8 @@ $("importFile").addEventListener("change", async e=>{
     for (const c of Array.isArray(data.custom) ? data.custom : []) if (c && c.ex && CATS.includes(c.cat) && !isBuiltIn(c.ex) && !findCustom(c.ex)) custom.push({ex:c.ex.trim(), cat:c.cat});
     if (!Array.isArray(data.custom)) adoptLifts(incoming.filter(s=>s && s.ex));
     saveCustom(); cloud.putCustom(custom.slice(lifts));
+    const okPlan = a => Array.isArray(a) && a.length && a.every(i=>i && i.ex && i.sets > 0 && i.reps > 0);
+    if (data.planDays && okPlan(data.planDays.A) && okPlan(data.planDays.B)){ prefs.planDays = data.planDays; savePrefs(); }
     const newLifts = custom.length - lifts;
     commit(null); toast("Import complete", `${added} set${added===1?"":"s"}${newLifts?` and ${newLifts} custom lift${newLifts===1?"":"s"}`:""} merged into your log`);
   } catch(err){ toast("Import failed", "That file doesn't look like an Iron Quest backup."); }
