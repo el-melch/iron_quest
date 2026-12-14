@@ -77,6 +77,7 @@ input{font-family:var(--body)}
 .chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .chip{border:2px solid var(--ink);border-radius:999px;background:#fff;padding:7px 12px;font-family:var(--mono);font-size:13px;font-weight:700;box-shadow:2px 2px 0 var(--ink)}
 .chip.on{background:var(--ink);color:var(--paper2)}
+.chip.sm{padding:4px 10px;font-size:12px}
 
 .big{width:100%;margin-top:18px;height:76px;border:3px solid var(--ink);border-radius:16px;background:var(--teal);color:var(--paper2);font-size:28px;box-shadow:4px 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;gap:10px}
 .big small{font-family:var(--mono);font-size:13px;opacity:.85}
@@ -302,7 +303,7 @@ input{font-family:var(--body)}
 [data-theme="rpg"] .sval{border-color:#eef4ff;color:#ffd447;font-size:34px}
 [data-theme="rpg"] .chip.on{background:#ffd447;color:#091030;border-color:#ffd447}
 [data-theme="rpg"] .big{background:linear-gradient(180deg,#2ac998,#1b916e);color:#fff;border:3px solid #eef4ff;border-radius:10px;box-shadow:3px 3px 0 #050817;font-size:24px;text-shadow:1px 1px 0 #0a3b2c}
-[data-theme="rpg"] .planrow,[data-theme="rpg"] .log li,[data-theme="rpg"] .quest,[data-theme="rpg"] .prs td,[data-theme="rpg"] .hlift,[data-theme="rpg"] .perow,[data-theme="rpg"] .setrow{border-bottom:2px dashed rgba(155,178,232,.25)}
+[data-theme="rpg"] .planrow,[data-theme="rpg"] .log li,[data-theme="rpg"] .quest,[data-theme="rpg"] .prs td,[data-theme="rpg"] .hlift,[data-theme="rpg"] .perow,[data-theme="rpg"] .setrow{border-bottom-color:rgba(155,178,232,.25)}
 [data-theme="rpg"] .planrow .pc,[data-theme="rpg"] .qmeta{color:#ffd447}
 [data-theme="rpg"] .planrow.done .check,[data-theme="rpg"] .quest.done .check{background:#3ce0b5;color:#091030;border-color:#eef4ff}
 [data-theme="rpg"] .qbar,[data-theme="rpg"] .stat .sb{background:rgba(155,178,232,.2)}
@@ -353,7 +354,7 @@ input{font-family:var(--body)}
 [data-theme="slate"] .sec{border:1px solid #d1d5db;box-shadow:none;background:#fff;font-weight:600}
 [data-theme="slate"] .check{border:2px solid #d1d5db}
 [data-theme="slate"] .planrow.done .check,[data-theme="slate"] .quest.done .check{border-color:#2563eb}
-[data-theme="slate"] .planrow,[data-theme="slate"] .log li,[data-theme="slate"] .quest,[data-theme="slate"] .prs td,[data-theme="slate"] .hlift,[data-theme="slate"] .perow,[data-theme="slate"] .setrow{border-bottom:1px solid #f3f4f6}
+[data-theme="slate"] :is(.planrow,.log li,.quest,.hlift,.perow,.setrow):not(:last-child),[data-theme="slate"] .prs tr:not(:last-child) td{border-bottom:1px solid #f3f4f6}
 [data-theme="slate"] .boss{background:#111827;color:#fff;border:none}
 [data-theme="slate"] .pr{border:none;color:#111827}
 [data-theme="slate"] .rest{background:#111827;color:#fff;box-shadow:0 8px 24px rgba(17,24,39,.25)}
@@ -383,7 +384,7 @@ input{font-family:var(--body)}
 [data-theme="matcha"] .tabs button.on{background:#1c2b22;color:#f9faf6}
 [data-theme="matcha"] .sbtn{background:#d6e2cf;border:2px solid #1c2b22;box-shadow:2px 2px 0 rgba(28,43,34,.18)}
 [data-theme="matcha"] .big{background:#286b4e;color:#f9faf6;border:2px solid #1c2b22;box-shadow:3px 3px 0 rgba(28,43,34,.25)}
-[data-theme="matcha"] .planrow,[data-theme="matcha"] .log li,[data-theme="matcha"] .quest,[data-theme="matcha"] .prs td,[data-theme="matcha"] .hlift,[data-theme="matcha"] .perow,[data-theme="matcha"] .setrow{border-bottom:1.5px dashed rgba(28,43,34,.18)}
+[data-theme="matcha"] .planrow,[data-theme="matcha"] .log li,[data-theme="matcha"] .quest,[data-theme="matcha"] .prs td,[data-theme="matcha"] .hlift,[data-theme="matcha"] .perow,[data-theme="matcha"] .setrow{border-bottom-color:rgba(28,43,34,.18)}
 [data-theme="matcha"] .check{border:2px solid #1c2b22}
 [data-theme="matcha"] .boss{background:#1c2b22;color:#f9faf6}
 [data-theme="matcha"] .rest{background:#1c2b22;color:#f9faf6;box-shadow:3px 3px 0 #d95d39}
@@ -426,7 +427,7 @@ input{font-family:var(--body)}
 [data-theme="phantom"] .chip.on{background:#e60012;color:#fff;border-color:#fff;box-shadow:2px 2px 0 #fff}
 [data-theme="phantom"] .big{background:#e60012;color:#fff;border:3px solid #fff;border-radius:2px;box-shadow:5px 5px 0 #fff;text-transform:uppercase;letter-spacing:1.2px;transform:skew(-4deg)}
 [data-theme="phantom"] .big small{color:#ffe600;opacity:1}
-[data-theme="phantom"] .planrow,[data-theme="phantom"] .log li,[data-theme="phantom"] .quest,[data-theme="phantom"] .prs td,[data-theme="phantom"] .hlift,[data-theme="phantom"] .perow,[data-theme="phantom"] .setrow{border-bottom:2px dashed rgba(255,255,255,.22)}
+[data-theme="phantom"] .planrow,[data-theme="phantom"] .log li,[data-theme="phantom"] .quest,[data-theme="phantom"] .prs td,[data-theme="phantom"] .hlift,[data-theme="phantom"] .perow,[data-theme="phantom"] .setrow{border-bottom-color:rgba(255,255,255,.22)}
 [data-theme="phantom"] .planrow .pc,[data-theme="phantom"] .qmeta,[data-theme="phantom"] .log .xp{color:#ffe600}
 [data-theme="phantom"] .planrow.done .check,[data-theme="phantom"] .quest.done .check{background:#e60012;color:#fff;border-color:#fff}
 [data-theme="phantom"] .qbar,[data-theme="phantom"] .stat .sb{background:rgba(255,255,255,.15);border-radius:0}
@@ -519,10 +520,12 @@ input{font-family:var(--body)}
     </div>
 
     <div class="card" id="plancard">
-      <div class="head"><h2 id="planname">Workout A</h2><span class="tag" id="plantag"></span></div>
-      <div id="planlist"></div>
-      <p class="note" id="plannote" style="margin-top:10px"></p>
-      <div class="chips" style="margin-top:10px"><button class="chip" id="planSwap"></button><button class="chip" id="planEdit">Edit plan</button></div>
+      <div class="head" id="planHead" style="align-items:center"><h2 id="planname">Workout A</h2><div style="display:flex;align-items:center;gap:8px;flex:none"><span class="tag" id="plantag"></span><button class="chip sm" id="planFold" aria-expanded="true">Hide</button></div></div>
+      <div id="planBody">
+        <div id="planlist"></div>
+        <p class="note" id="plannote" style="margin-top:10px"></p>
+        <div class="chips" style="margin-top:10px"><button class="chip" id="planSwap"></button><button class="chip" id="planEdit">Edit plan</button></div>
+      </div>
     </div>
 
     <div class="card">
@@ -579,10 +582,13 @@ input{font-family:var(--body)}
       <div class="achs" id="achs"></div>
     </div>
     <div class="card" id="planEditCard">
-      <div class="head" style="align-items:center"><h2>Workout plan</h2><div class="chips" style="margin:0;flex:none" id="peDays"></div></div>
-      <div id="peList"></div>
-      <div class="chips" style="margin-top:10px"><button class="chip" id="peAdd">+ Add lift</button><button class="chip" id="peReset">Reset to default</button></div>
-      <p class="note" style="margin-top:10px">Changes apply right away. Each lift's weight picks up from what you last lifted and goes up after a session where you hit every rep.</p>
+      <div class="head" id="peHead" style="align-items:center"><h2>Workout plan</h2><button class="chip sm" id="peFold" aria-expanded="false">Show</button></div>
+      <div id="peBody">
+        <div class="chips" style="margin:0 0 6px" id="peDays"></div>
+        <div id="peList"></div>
+        <div class="chips" style="margin-top:10px"><button class="chip" id="peAdd">+ Add lift</button><button class="chip" id="peReset">Reset to default</button></div>
+        <p class="note" style="margin-top:10px">Changes apply right away. Each lift's weight picks up from what you last lifted and goes up after a session where you hit every rep.</p>
+      </div>
     </div>
     <div class="card">
       <div class="head"><h2>Settings</h2></div>
@@ -913,6 +919,11 @@ function render(){
     const canSwap = !s.byDay[today]?.type;
     $("planSwap").style.display = canSwap ? "" : "none";
     $("planSwap").textContent = `Do Workout ${next} instead`;
+    const folded = !!prefs.planFold;
+    $("planBody").style.display = folded ? "none" : "";
+    $("planHead").style.marginBottom = folded ? "0" : "";
+    $("planFold").textContent = folded ? "Show" : "Hide";
+    $("planFold").setAttribute("aria-expanded", String(!folded));
   }
   $("todaytag").textContent = new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
 
@@ -1308,11 +1319,16 @@ $("goalChips").addEventListener("click", e=>{ const b = e.target.closest("[data-
 $("planBtn").addEventListener("click", ()=>{ prefs.plan = !prefs.plan; rederive(); });
 
 /* plan editor */
-let peDay = "A";
+let peDay = "A", peOpen = false;
 const numOpts = (max, v) => Array.from({length:max}, (_, i)=>`<option ${i+1===v?"selected":""}>${i+1}</option>`).join("");
 function renderPlanEditor(){
   $("planEditCard").style.display = prefs.plan ? "" : "none";
-  $("peDays").innerHTML = ["A","B"].map(t=>`<button class="chip ${t===peDay?"on":""}" data-day="${t}">${t}</button>`).join("");
+  $("peBody").style.display = peOpen ? "" : "none";
+  $("peHead").style.marginBottom = peOpen ? "" : "0";
+  $("peFold").textContent = peOpen ? "Hide" : "Show";
+  $("peFold").setAttribute("aria-expanded", String(peOpen));
+  if (!peOpen) return;
+  $("peDays").innerHTML = ["A","B"].map(t=>`<button class="chip ${t===peDay?"on":""}" data-day="${t}">Workout ${t}</button>`).join("");
   const items = planDays()[peDay], lifts = allLifts();
   $("peList").innerHTML = items.map((it, i)=>{
     const known = lifts.some(l=>l.ex===it.ex);
@@ -1366,8 +1382,10 @@ $("planSwap").addEventListener("click", ()=>{
   prefs.planPick = {day: dayKey(Date.now()), type: state.plan.type === "A" ? "B" : "A"};
   rederive(); buzz(8);
 });
+$("planFold").addEventListener("click", ()=>{ prefs.planFold = !prefs.planFold; savePrefs(); render(); buzz(6); });
+$("peFold").addEventListener("click", ()=>{ peOpen = !peOpen; renderPlanEditor(); buzz(6); });
 $("planEdit").addEventListener("click", ()=>{
-  peDay = state.plan.type; renderPlanEditor();
+  peDay = state.plan.type; peOpen = true; renderPlanEditor();
   document.querySelector('.tabs [data-tab="hero"]').click();
   const top = $("planEditCard").getBoundingClientRect().top + scrollY - document.querySelector(".top").offsetHeight - 10;
   window.scrollTo({top});
