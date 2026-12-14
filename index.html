@@ -176,6 +176,13 @@ input{font-family:var(--body)}
 .hlift .d{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);flex:none}
 .hlift .hsets{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0 18px}
 .hlift .hsets span{font-family:var(--mono);font-size:12px;border:1.5px solid rgba(29,26,22,.35);border-radius:6px;padding:2px 6px;background:#fff;white-space:nowrap}
+.perow{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;gap:6px;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(29,26,22,.2)}
+.perow:last-child{border:none}
+.perow select{height:40px;width:100%;min-width:0;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font-family:var(--body);font-size:16px;padding:0 8px}
+.pbtn{height:40px;border:2px solid var(--ink);border-radius:10px;background:#fff;font-size:16px;padding:0}
+.pbtn:disabled{opacity:.3}
+.pnums{grid-column:1/-1;display:flex;gap:10px}
+.pnums label{flex:1;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(29,26,22,.2);gap:10px}
 .setrow:last-child{border:none}
 .note{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
@@ -280,6 +287,7 @@ input{font-family:var(--body)}
       <div class="head"><h2 id="planname">Workout A</h2><span class="tag" id="plantag"></span></div>
       <div id="planlist"></div>
       <p class="note" id="plannote" style="margin-top:10px"></p>
+      <div class="chips" style="margin-top:10px"><button class="chip" id="planSwap"></button><button class="chip" id="planEdit">Edit plan</button></div>
     </div>
 
     <div class="card">
@@ -335,12 +343,18 @@ input{font-family:var(--body)}
       <div class="head"><h2>Trophies</h2><span class="tag" id="achcount"></span></div>
       <div class="achs" id="achs"></div>
     </div>
+    <div class="card" id="planEditCard">
+      <div class="head" style="align-items:center"><h2>Workout plan</h2><div class="chips" style="margin:0;flex:none" id="peDays"></div></div>
+      <div id="peList"></div>
+      <div class="chips" style="margin-top:10px"><button class="chip" id="peAdd">+ Add lift</button><button class="chip" id="peReset">Reset to default</button></div>
+      <p class="note" style="margin-top:10px">Changes apply right away. Each lift's weight picks up from what you last lifted and goes up after a session where you hit every rep.</p>
+    </div>
     <div class="card">
       <div class="head"><h2>Settings</h2></div>
       <div class="setrow"><span>Sync</span><button class="chip" id="syncBtn">Sign in with Google</button></div>
       <p class="note" id="syncNote" style="margin:-2px 0 8px"></p>
       <div class="setrow"><span>Workouts per week</span><div class="chips" style="margin:0;flex:none" id="goalChips"></div></div>
-      <div class="setrow"><span>Beginner plan</span><button class="chip" id="planBtn">On</button></div>
+      <div class="setrow"><span>Workout plan</span><button class="chip" id="planBtn">On</button></div>
       <div class="setrow" style="flex-wrap:wrap"><span>Rest timer</span><div class="chips" style="margin:0;flex:none" id="restChips"></div></div>
       <div class="setrow" style="flex-wrap:wrap"><span>Start rest automatically</span><div class="chips" style="margin:0;flex:none" id="autoRest"></div></div>
       <div class="setrow"><span>Backup</span><div class="chips" style="margin:0"><button class="chip" id="exportBtn">Export</button><button class="chip" id="importBtn">Import</button></div></div>
@@ -393,12 +407,15 @@ const BOSSES = [
   ["Madame Maybe-Tomorrow","🔮"],["The Bulking Boar","🐗"],["The Form-Breaker Goblin","👺"],["The Mirror Phantom","🪞"],["The Iron Lich","💀"],["The Overtraining Automaton","🤖"],
 ];
 const BOSS_START = 10000, BOSS_MIN = 5000;
-// [lift, sets, reps, starting lb, lb added after a session where every rep was hit]
-const PLAN = {
-  A: [["Squat",3,5,45,5],["Bench Press",3,5,45,2.5],["Barbell Row",3,5,45,2.5],["Cable Crunch",2,12,30,5]],
-  B: [["Squat",3,5,45,5],["Overhead Press",3,5,45,2.5],["Deadlift",1,5,95,10],["Lat Pulldown",2,10,50,5]],
+// start: lb for the first session. inc: lb added after a session where every rep was hit.
+const planItem = (ex, sets, reps, start, inc) => ({ex, sets, reps, start, inc});
+const DEFAULT_PLAN = {
+  A: [planItem("Bench Press",3,10,45,2.5), planItem("Incline DB Press",3,10,20,5), planItem("Overhead Press",4,8,45,2.5), planItem("Squat",4,8,45,5)],
+  B: [planItem("Lat Pulldown",3,10,50,5), planItem("Barbell Row",3,10,45,2.5), planItem("Deadlift",4,8,95,5), planItem("Bicep Curl",3,10,15,2.5)],
 };
-const PLAN_MARKERS = {A:["bench press","barbell row"], B:["overhead press","deadlift"]};
+const START_LB = {"Bench Press":45,"Overhead Press":45,"Squat":45,"Front Squat":45,"Barbell Row":45,"Deadlift":95,"Romanian Deadlift":65,
+  "Lat Pulldown":50,"Cable Row":50,"Bicep Curl":15,"Cable Crunch":30,"Tricep Pushdown":30,"Face Pull":20,"Incline DB Press":20,"Leg Press":90,"Hip Thrust":45,"Calf Raise":45};
+const BW_LIFTS = new Set(["Push-up","Dips","Pull-up","Chin-up","Hanging Leg Raise","Ab Wheel"]);
 const KEY = "ironquest.v1", PREF = "ironquest.prefs";
 
 // Replaced by the Firebase module below once it loads and you sign in.
@@ -415,6 +432,12 @@ const isBuiltIn = name => Object.keys(EX).some(e=>e.toLowerCase()===name.trim().
 const findCustom = name => custom.find(c=>c.ex.toLowerCase()===name.trim().toLowerCase());
 function adoptLifts(list){ for (const s of list) if (!isBuiltIn(s.ex) && !findCustom(s.ex)) custom.push({ex:s.ex.trim(), cat:s.cat}); }
 if (!custom){ custom = []; adoptLifts(sets); saveCustom(); }
+const catOf = ex => EX[ex] || findCustom(ex)?.cat || "Push";
+const planDays = () => prefs.planDays || DEFAULT_PLAN;
+function newPlanItem(ex){
+  if (BW_LIFTS.has(ex)) return planItem(ex, 3, 10, 0, 0);
+  return planItem(ex, 3, 10, START_LB[ex] ?? 20, catOf(ex) === "Legs" ? 5 : 2.5);
+}
 
 const dayKey = ts => { const d = new Date(ts); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const prevDay = k => { const [y,m,d] = k.split("-").map(Number); return dayKey(new Date(y,m-1,d-1)); };
@@ -534,6 +557,9 @@ function derive(){
     lastOf[key] = s;
   }
 
+  const plan = planDays(), names = t => new Set(plan[t].map(i=>i.ex.toLowerCase()));
+  const inA = names("A"), inB = names("B");
+  const markers = {A:[...inA].filter(x=>!inB.has(x)), B:[...inB].filter(x=>!inA.has(x))};
   for (const [k,d] of Object.entries(byDay)){
     const g = {};
     for (const s of d.sets) (g[s.ex.trim().toLowerCase()] ||= []).push(s);
@@ -546,12 +572,12 @@ function derive(){
       if (ss.filter(s=>s.r===5).length >= 5) d.fives++;
       if (ss[0].w > 0 && ss[0].w < top) d.warm++;
     }
-    const a = PLAN_MARKERS.A.filter(x=>g[x]).length, b = PLAN_MARKERS.B.filter(x=>g[x]).length;
+    const a = markers.A.filter(x=>g[x]).length, b = markers.B.filter(x=>g[x]).length;
     d.type = a > b ? "A" : b > a ? "B" : null;
   }
 
   const days = Object.keys(byDay).sort();
-  const suggest = ([ex, n, reps, start, inc], k) => {
+  const suggest = ({ex, sets:n, reps, start, inc}, k) => {
     const past = (liftDays[ex.toLowerCase()]||[]).filter(([dk])=>dk<k).map(([,ss])=>{
       const top = Math.max(...ss.map(s=>s.w));
       return {top, ok: ss.filter(s=>s.w>=top && s.r>=reps).length >= n};
@@ -564,14 +590,14 @@ function derive(){
     return last.top;
   };
   const planFor = k => {
-    let type = byDay[k]?.type;
+    let type = byDay[k]?.type || (prefs.planPick?.day === k ? prefs.planPick.type : null);
     for (let i = days.length-1; !type && i >= 0; i--) if (days[i] < k && byDay[days[i]].type) type = byDay[days[i]].type === "A" ? "B" : "A";
     type ||= "A";
-    const items = PLAN[type].map(it=>{
-      const [ex, n, reps] = it, w = suggest(it, k);
+    const items = plan[type].map(it=>{
+      const {ex, sets:n, reps} = it, w = suggest(it, k);
       const mine = (byDay[k]?.sets||[]).filter(s=>s.ex.trim().toLowerCase()===ex.toLowerCase());
       const hit = mine.filter(s=>s.w>=w && s.r>=reps).length;
-      return {ex, cat:EX[ex], sets:n, reps, w, done:Math.min(mine.length, n), easier: mine.length >= n && hit < n};
+      return {ex, cat:catOf(ex), sets:n, reps, w, done:Math.min(mine.length, n), easier: mine.length >= n && hit < n};
     });
     return {type, items, complete: items.every(i=>i.done>=i.sets)};
   };
@@ -624,11 +650,14 @@ function render(){
     $("plantag").textContent = `Week ${s.daysThisWeek}/${prefs.weekGoal}`;
     $("planlist").innerHTML = p.items.map(i=>`<button class="planrow ${i.done>=i.sets?"done":""}" data-ex="${esc(i.ex)}" data-cat="${i.cat}" data-lb="${i.w}" data-reps="${i.reps}">
       <div class="check">${i.done>=i.sets?"✓":""}</div>
-      <div style="min-width:0"><div class="pn">${esc(i.ex)}</div><div class="pm">${i.sets} × ${i.reps} · ${i.w} lb</div></div>
+      <div style="min-width:0"><div class="pn">${esc(i.ex)}</div><div class="pm">${i.sets} × ${i.reps} · ${i.w>0?i.w+" lb":"BW"}</div></div>
       <span class="pc">${i.done}/${i.sets}</span></button>`).join("");
     $("plannote").textContent = p.complete ? `Workout done. Rest a day, then do Workout ${next}.${p.items.some(i=>i.easier) ? " Next time the plan starts from what you actually lifted." : ""}`
       : s.restHint ? "You trained yesterday. Beginners make the most progress with a rest day between workouts."
       : "Tap a lift to load its weight. Too heavy? Go lighter, it still counts. Hit every rep and the weight goes up next time.";
+    const canSwap = !s.byDay[today]?.type;
+    $("planSwap").style.display = canSwap ? "" : "none";
+    $("planSwap").textContent = `Do Workout ${next} instead`;
   }
   $("todaytag").textContent = new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
 
@@ -675,6 +704,7 @@ function render(){
   $("achcount").textContent = `${s.unlocked.length} of ${ACHS.length}`;
 
   renderHistory();
+  renderPlanEditor();
   renderLift();
 }
 
@@ -925,6 +955,13 @@ function saveEdit(){
   if (old.toLowerCase() !== ex.toLowerCase()) cloud.delCustom([{ex:old}]);
   if (!clash) cloud.putCustom([{ex, cat}]);
   if (cur.ex.toLowerCase()===old.toLowerCase()) cur = {ex, cat};
+  if (prefs.planDays && old !== ex){
+    for (const t of ["A","B"]){
+      const items = prefs.planDays[t].map(it=>it.ex.toLowerCase()===old.toLowerCase() ? {...it, ex} : it);
+      prefs.planDays[t] = items.filter((it, i)=>items.findIndex(x=>x.ex===it.ex) === i);
+    }
+    savePrefs();
+  }
   editing = null; commit(null); buildList();
   toast("Lift updated", esc(ex));
 }
@@ -996,6 +1033,72 @@ $("autoRest").addEventListener("click", e=>{ const b = e.target.closest("[data-a
 const rederive = () => { savePrefs(); state = derive(); render(); renderSettings(); };
 $("goalChips").addEventListener("click", e=>{ const b = e.target.closest("[data-goal]"); if (!b) return; prefs.weekGoal = +b.dataset.goal; rederive(); });
 $("planBtn").addEventListener("click", ()=>{ prefs.plan = !prefs.plan; rederive(); });
+
+/* plan editor */
+let peDay = "A";
+const numOpts = (max, v) => Array.from({length:max}, (_, i)=>`<option ${i+1===v?"selected":""}>${i+1}</option>`).join("");
+function renderPlanEditor(){
+  $("planEditCard").style.display = prefs.plan ? "" : "none";
+  $("peDays").innerHTML = ["A","B"].map(t=>`<button class="chip ${t===peDay?"on":""}" data-day="${t}">${t}</button>`).join("");
+  const items = planDays()[peDay], lifts = allLifts();
+  $("peList").innerHTML = items.map((it, i)=>{
+    const known = lifts.some(l=>l.ex===it.ex);
+    const opts = (known ? "" : `<option selected>${esc(it.ex)}</option>`) + CATS.map(c=>`<optgroup label="${c}">${
+      lifts.filter(l=>l.cat===c).sort((a,b)=>a.ex.localeCompare(b.ex)).map(l=>`<option ${l.ex===it.ex?"selected":""}>${esc(l.ex)}</option>`).join("")}</optgroup>`).join("");
+    return `<div class="perow" data-i="${i}">
+      <select class="pex" aria-label="Lift">${opts}</select>
+      <button class="pbtn" data-act="up" aria-label="Move up" ${i===0?"disabled":""}>↑</button>
+      <button class="pbtn" data-act="del" aria-label="Remove">✕</button>
+      <div class="pnums"><label>Sets <select class="psets">${numOpts(8, it.sets)}</select></label><label>Reps <select class="preps">${numOpts(20, it.reps)}</select></label></div>
+    </div>`;
+  }).join("");
+}
+function editPlan(fn){
+  const plan = structuredClone(planDays());
+  if (fn(plan[peDay]) === false){ renderPlanEditor(); return; }
+  prefs.planDays = plan; rederive();
+}
+$("peDays").addEventListener("click", e=>{ const b = e.target.closest("[data-day]"); if (!b) return; peDay = b.dataset.day; renderPlanEditor(); });
+$("peList").addEventListener("change", e=>{
+  const i = +e.target.closest(".perow").dataset.i;
+  editPlan(items=>{
+    if (e.target.classList.contains("psets")) items[i].sets = +e.target.value;
+    else if (e.target.classList.contains("preps")) items[i].reps = +e.target.value;
+    else {
+      const ex = e.target.value;
+      if (items.some((it, j)=>j!==i && it.ex===ex)){ toast("Already in this workout", esc(ex)); return false; }
+      items[i] = {...newPlanItem(ex), sets:items[i].sets, reps:items[i].reps};
+    }
+  });
+});
+$("peList").addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const i = +b.closest(".perow").dataset.i;
+  editPlan(items=>{
+    if (b.dataset.act === "up"){ [items[i-1], items[i]] = [items[i], items[i-1]]; return; }
+    if (items.length === 1){ toast("Can't remove that", "A workout needs at least one lift."); return false; }
+    items.splice(i, 1);
+  });
+});
+$("peAdd").addEventListener("click", ()=>editPlan(items=>{
+  const ex = allLifts().find(l=>!items.some(it=>it.ex===l.ex))?.ex;
+  if (!ex) return false;
+  items.push(newPlanItem(ex));
+}));
+$("peReset").addEventListener("click", ()=>{
+  if (!confirm("Reset Workout A and B to the default plan?")) return;
+  prefs.planDays = null; rederive();
+});
+$("planSwap").addEventListener("click", ()=>{
+  prefs.planPick = {day: dayKey(Date.now()), type: state.plan.type === "A" ? "B" : "A"};
+  rederive(); buzz(8);
+});
+$("planEdit").addEventListener("click", ()=>{
+  peDay = state.plan.type; renderPlanEditor();
+  document.querySelector('.tabs [data-tab="hero"]').click();
+  const top = $("planEditCard").getBoundingClientRect().top + scrollY - document.querySelector(".top").offsetHeight - 10;
+  window.scrollTo({top});
+});
 $("exportBtn").addEventListener("click", async ()=>{
   const json = JSON.stringify({app:"ironquest", v:2, sets, custom}, null, 0);
   const file = new File([json], `iron-quest-backup-${dayKey(Date.now())}.json`, {type:"application/json"});
