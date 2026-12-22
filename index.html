@@ -147,6 +147,10 @@ input{font-family:var(--body)}
 .planrow .pc{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--plum)}
 .planrow.done .check{background:var(--teal);color:#fff}
 .planrow.done .pn{color:var(--muted)}
+#planlist .planrow.planopt .check{border-style:dashed}
+.planrow.planopt:not(.done) .pn{opacity:.85}
+.plangrp{margin:14px 0 0;padding-bottom:2px;border-bottom:2px dashed color-mix(in srgb,var(--muted) 40%,transparent)}
+#planlist .planrow:has(+ .plangrp){border-bottom:none}
 
 /* quests + boss */
 .quest{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:2px dashed rgba(29,26,22,.2)}
@@ -236,8 +240,10 @@ input{font-family:var(--body)}
 .perow select{height:40px;width:100%;min-width:0;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font-family:var(--body);font-size:16px;padding:0 8px}
 .pbtn{height:40px;border:2px solid var(--ink);border-radius:10px;background:#fff;font-size:16px;padding:0}
 .pbtn:disabled{opacity:.3}
-.pnums{grid-column:1/-1;display:flex;gap:10px}
-.pnums label{flex:1;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.pnums{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 10px}
+.pnums .popt{flex:none;align-self:center;margin-left:auto}
+.pnums select{min-width:58px}
+.pnums label{flex:1 1 100px;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(29,26,22,.2);gap:10px}
 .setrow:last-child{border:none}
 .note{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
@@ -693,13 +699,14 @@ input{font-family:var(--body)}
 const EX = {
   "Bench Press":"Push","Overhead Press":"Push","Incline DB Press":"Push","Dips":"Push","Push-up":"Push","Tricep Pushdown":"Push",
   "Squat":"Legs","Front Squat":"Legs","Deadlift":"Legs","Romanian Deadlift":"Legs","Leg Press":"Legs","Lunge":"Legs","Hip Thrust":"Legs","Calf Raise":"Legs",
-  "Barbell Row":"Pull","Pull-up":"Pull","Chin-up":"Pull","Lat Pulldown":"Pull","Cable Row":"Pull","Bicep Curl":"Pull","Face Pull":"Pull",
+  "Lateral Raise":"Push",
+  "Barbell Row":"Pull","Pull-up":"Pull","Chin-up":"Pull","Lat Pulldown":"Pull","Cable Row":"Pull","Bicep Curl":"Pull","Hammer Curl":"Pull","Face Pull":"Pull",
   "Hanging Leg Raise":"Core","Cable Crunch":"Core","Ab Wheel":"Core","Farmer Carry":"Core"
 };
 const HOWTO = {
   "Bench Press":"bench-press","Overhead Press":"overhead-press","Incline DB Press":"dumbbell-incline-press","Dips":"bar-dip","Push-up":"push-up","Tricep Pushdown":"tricep-pushdown-with-bar",
   "Squat":"squat","Front Squat":"front-squat","Deadlift":"deadlift","Romanian Deadlift":"romanian-deadlift","Leg Press":"leg-press","Lunge":"lunge","Hip Thrust":"hip-thrust","Calf Raise":"standing-calf-raise",
-  "Barbell Row":"barbell-row","Pull-up":"pull-up","Chin-up":"chin-up","Lat Pulldown":"lat-pulldown-with-pronated-grip","Cable Row":"cable-close-grip-seated-row","Bicep Curl":"dumbbell-curl","Face Pull":"face-pull",
+  "Barbell Row":"barbell-row","Pull-up":"pull-up","Chin-up":"chin-up","Lat Pulldown":"lat-pulldown-with-pronated-grip","Cable Row":"cable-close-grip-seated-row","Bicep Curl":"dumbbell-curl","Hammer Curl":"hammer-curl","Face Pull":"face-pull","Lateral Raise":"dumbbell-lateral-raise",
   "Hanging Leg Raise":"hanging-leg-raise","Cable Crunch":"cable-crunch","Ab Wheel":"kneeling-ab-wheel-roll-out","Farmer Carry":"farmers-walk"
 };
 const CATS = ["Push","Pull","Legs","Core"];
@@ -735,13 +742,16 @@ const BOSSES = [
 ];
 const BOSS_START = 10000, BOSS_MIN = 5000;
 // start: lb for the first session. inc: lb added after a session where every rep was hit.
-const planItem = (ex, sets, reps, start, inc) => ({ex, sets, reps, start, inc});
+// optional: shown on the plan card but not needed to finish the workout.
+const planItem = (ex, sets, reps, start, inc, optional) => optional ? {ex, sets, reps, start, inc, optional:true} : {ex, sets, reps, start, inc};
 const DEFAULT_PLAN = {
-  A: [planItem("Bench Press",3,10,45,2.5), planItem("Incline DB Press",3,10,20,5), planItem("Overhead Press",4,8,45,2.5), planItem("Squat",4,8,45,5)],
-  B: [planItem("Lat Pulldown",3,10,50,5), planItem("Barbell Row",3,10,45,2.5), planItem("Deadlift",4,8,95,5), planItem("Bicep Curl",3,10,15,2.5)],
+  A: [planItem("Bench Press",3,10,45,2.5), planItem("Incline DB Press",3,10,20,5), planItem("Overhead Press",4,8,45,2.5), planItem("Squat",4,8,45,5),
+      planItem("Dips",3,10,0,0,true), planItem("Lateral Raise",3,12,10,2.5,true), planItem("Leg Press",3,10,90,10,true)],
+  B: [planItem("Lat Pulldown",3,10,50,5), planItem("Barbell Row",3,10,45,2.5), planItem("Deadlift",4,8,95,5), planItem("Bicep Curl",3,10,15,2.5),
+      planItem("Cable Row",3,10,50,5,true), planItem("Romanian Deadlift",3,10,65,5,true), planItem("Hammer Curl",3,10,15,2.5,true)],
 };
 const START_LB = {"Bench Press":45,"Overhead Press":45,"Squat":45,"Front Squat":45,"Barbell Row":45,"Deadlift":95,"Romanian Deadlift":65,
-  "Lat Pulldown":50,"Cable Row":50,"Bicep Curl":15,"Cable Crunch":30,"Tricep Pushdown":30,"Face Pull":20,"Incline DB Press":20,"Leg Press":90,"Hip Thrust":45,"Calf Raise":45};
+  "Lat Pulldown":50,"Cable Row":50,"Bicep Curl":15,"Cable Crunch":30,"Tricep Pushdown":30,"Face Pull":20,"Incline DB Press":20,"Leg Press":90,"Hip Thrust":45,"Calf Raise":45,"Lateral Raise":10,"Hammer Curl":15};
 const BW_LIFTS = new Set(["Push-up","Dips","Pull-up","Chin-up","Hanging Leg Raise","Ab Wheel"]);
 const KEY = "ironquest.v1", PREF = "ironquest.prefs";
 
@@ -935,9 +945,10 @@ function derive(){
     lastOf[key] = s;
   }
 
-  const plan = planDays(), names = t => new Set(plan[t].map(i=>i.ex.toLowerCase()));
-  const inA = names("A"), inB = names("B");
-  const markers = {A:[...inA].filter(x=>!inB.has(x)), B:[...inB].filter(x=>!inA.has(x))};
+  const plan = planDays(), lc = i => i.ex.toLowerCase();
+  const inA = new Set(plan.A.map(lc)), inB = new Set(plan.B.map(lc));
+  const markerWeights = (t, other) => plan[t].filter(i=>!other.has(lc(i))).map(i=>[lc(i), i.optional ? 1 : 10]);
+  const markers = {A:markerWeights("A", inB), B:markerWeights("B", inA)};
   for (const [k,d] of Object.entries(byDay)){
     const g = {};
     for (const s of d.sets) (g[s.ex.trim().toLowerCase()] ||= []).push(s);
@@ -950,7 +961,7 @@ function derive(){
       if (ss.filter(s=>s.r===5).length >= 5) d.fives++;
       if (ss[0].w > 0 && ss[0].w < top) d.warm++;
     }
-    const a = markers.A.filter(x=>g[x]).length, b = markers.B.filter(x=>g[x]).length;
+    const score = t => markers[t].reduce((n, [x, v])=>n + (g[x] ? v : 0), 0), a = score("A"), b = score("B");
     d.type = a > b ? "A" : b > a ? "B" : null;
   }
 
@@ -975,9 +986,10 @@ function derive(){
       const {ex, sets:n, reps} = it, w = suggest(it, k);
       const mine = (byDay[k]?.sets||[]).filter(s=>s.ex.trim().toLowerCase()===ex.toLowerCase());
       const hit = mine.filter(s=>s.w>=w && s.r>=reps).length;
-      return {ex, cat:catOf(ex), sets:n, reps, w, done:Math.min(mine.length, n), easier: mine.length >= n && hit < n};
+      return {ex, cat:catOf(ex), sets:n, reps, w, done:Math.min(mine.length, n), easier: mine.length >= n && hit < n, optional:!!it.optional};
     });
-    return {type, items, complete: items.every(i=>i.done>=i.sets)};
+    const req = items.filter(i=>!i.optional);
+    return {type, items, complete: (req.length ? req : items).every(i=>i.done>=i.sets)};
   };
   let plansDone = 0;
   if (prefs.plan) for (const k of days) if (byDay[k].type && planFor(k).complete){ byDay[k].planDone = 1; plansDone++; }
@@ -1004,7 +1016,7 @@ const $ = id => document.getElementById(id);
 let state = derive();
 let cur = state.last ? {ex:state.last.ex, cat:state.last.cat} : {ex:"Bench Press", cat:"Push"};
 if (state.last){ $("w").value = state.last.w; $("r").value = state.last.r; }
-const firstOpen = prefs.plan && !state.byDay[dayKey(Date.now())] && state.plan.items.find(i=>i.done<i.sets);
+const firstOpen = prefs.plan && !state.byDay[dayKey(Date.now())] && state.plan.items.find(i=>!i.optional && i.done<i.sets);
 if (firstOpen){ cur = {ex:firstOpen.ex, cat:firstOpen.cat}; $("w").value = firstOpen.w; $("r").value = firstOpen.reps; }
 
 const nextMult = () => state.weekMult;
@@ -1099,11 +1111,14 @@ function render(){
     const p = s.plan, next = p.type === "A" ? "B" : "A";
     $("planname").textContent = `Workout ${p.type}`;
     $("plantag").textContent = `Week ${s.daysThisWeek}/${prefs.weekGoal}`;
-    $("planlist").innerHTML = p.items.map(i=>`<button class="planrow ${i.done>=i.sets?"done":""}" data-ex="${esc(i.ex)}" data-cat="${i.cat}" data-lb="${i.w}" data-reps="${i.reps}">
+    const row = i=>`<button class="planrow ${i.done>=i.sets?"done":""} ${i.optional?"planopt":""}" data-ex="${esc(i.ex)}" data-cat="${i.cat}" data-lb="${i.w}" data-reps="${i.reps}">
       <div class="check ${stampPlan.has(i.ex.toLowerCase())?"stamp":""}">${i.done>=i.sets?"✓":""}</div>
       <div style="min-width:0"><div class="pn">${esc(i.ex)}</div><div class="pm">${i.sets} × ${i.reps} · ${i.w>0?i.w+" lb":"BW"}</div></div>
-      <span class="pc">${i.done}/${i.sets}</span></button>`).join("");
-    $("plannote").textContent = p.complete ? `Workout done. Rest a day, then do Workout ${next}.${p.items.some(i=>i.easier) ? " Next time the plan starts from what you actually lifted." : ""}`
+      <span class="pc">${i.done}/${i.sets}</span></button>`;
+    const req = p.items.filter(i=>!i.optional), opt = p.items.filter(i=>i.optional);
+    $("planlist").innerHTML = req.map(row).join("") + (opt.length && req.length ? `<div class="grp plangrp">Optional</div>` : "") + opt.map(row).join("");
+    const optLeft = opt.some(i=>i.done<i.sets);
+    $("plannote").textContent = p.complete ? `Workout done.${optLeft ? " Optional lifts are a bonus if you have energy left." : ""} Rest a day, then do Workout ${next}.${p.items.some(i=>i.easier) ? " Next time the plan starts from what you actually lifted." : ""}`
       : s.restHint ? "You trained yesterday. Beginners make the most progress with a rest day between workouts."
       : "Tap a lift to load its weight. Too heavy? Go lighter, it still counts. Hit every rep and the weight goes up next time.";
     const canSwap = !s.byDay[today]?.type;
@@ -1526,7 +1541,7 @@ document.addEventListener("visibilitychange", ()=>{
     const now = new Date();
     if (calMonth.getFullYear() === +renderedDay.slice(0,4) && calMonth.getMonth() === +renderedDay.slice(5,7)-1) calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     state = derive();
-    const open = prefs.plan && !state.byDay[today] && state.plan.items.find(i=>i.done<i.sets);
+    const open = prefs.plan && !state.byDay[today] && state.plan.items.find(i=>!i.optional && i.done<i.sets);
     if (open){ cur = {ex:open.ex, cat:open.cat}; $("w").value = open.w; $("r").value = open.reps; }
     render();
   }
@@ -1588,7 +1603,8 @@ function renderPlanEditor(){
       <select class="pex" aria-label="Lift">${opts}</select>
       <button class="pbtn" data-act="up" aria-label="Move up" ${i===0?"disabled":""}>↑</button>
       <button class="pbtn" data-act="del" aria-label="Remove">✕</button>
-      <div class="pnums"><label>Sets <select class="psets">${numOpts(8, it.sets)}</select></label><label>Reps <select class="preps">${numOpts(20, it.reps)}</select></label></div>
+      <div class="pnums"><label>Sets <select class="psets">${numOpts(8, it.sets)}</select></label><label>Reps <select class="preps">${numOpts(20, it.reps)}</select></label>
+        <button class="chip sm popt ${it.optional?"on":""}" data-act="opt" aria-pressed="${!!it.optional}">Optional</button></div>
     </div>`;
   }).join("");
 }
@@ -1606,7 +1622,7 @@ $("peList").addEventListener("change", e=>{
     else {
       const ex = e.target.value;
       if (items.some((it, j)=>j!==i && it.ex===ex)){ toast("Already in this workout", esc(ex)); return false; }
-      items[i] = {...newPlanItem(ex), sets:items[i].sets, reps:items[i].reps};
+      items[i] = {...newPlanItem(ex), sets:items[i].sets, reps:items[i].reps, ...(items[i].optional ? {optional:true} : {})};
     }
   });
 });
@@ -1615,7 +1631,13 @@ $("peList").addEventListener("click", e=>{
   const i = +b.closest(".perow").dataset.i;
   editPlan(items=>{
     if (b.dataset.act === "up"){ [items[i-1], items[i]] = [items[i], items[i-1]]; return; }
-    if (items.length === 1){ toast("Can't remove that", "A workout needs at least one lift."); return false; }
+    const lastRequired = !items[i].optional && items.filter(it=>!it.optional).length === 1;
+    if (b.dataset.act === "opt"){
+      if (items[i].optional){ delete items[i].optional; return; }
+      if (lastRequired){ toast("Can't make that optional", "A workout needs at least one required lift."); return false; }
+      items[i].optional = true; return;
+    }
+    if (lastRequired){ toast("Can't remove that", "A workout needs at least one required lift."); return false; }
     items.splice(i, 1);
   });
 });
