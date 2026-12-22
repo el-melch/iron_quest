@@ -1517,13 +1517,23 @@ function beep(){
     o.frequency.value = i===2?1320:880; o.type="square"; g.gain.setValueAtTime(.12, audioCtx.currentTime+t); g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+t+.18);
     o.connect(g).connect(audioCtx.destination); o.start(audioCtx.currentTime+t); o.stop(audioCtx.currentTime+t+.2); });
 }
-async function startRest(sec){
-  restTotal = sec; restEnd = Date.now() + sec*1000; rang = false;
+// The end time is saved so a running rest survives a page reload (iOS drops background pages).
+const REST = "ironquest.rest";
+const saveRest = () => { try { localStorage.setItem(REST, JSON.stringify({end:restEnd, total:restTotal})); } catch(e){} };
+function startRest(sec){ restTotal = sec; restEnd = Date.now() + sec*1000; saveRest(); return runRest(); }
+function resumeRest(){
+  let r = null; try { r = JSON.parse(localStorage.getItem(REST)); } catch(e){}
+  if (!r) return;
+  if (!(r.total > 0) || !(r.end > Date.now() - 30000)) return localStorage.removeItem(REST);
+  restEnd = r.end; restTotal = r.total; runRest();
+}
+async function runRest(){
+  rang = false;
   $("rest").classList.add("on"); $("rest").classList.remove("done");
   clearInterval(restTick); restTick = setInterval(tickRest, 200); tickRest();
   try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", ()=>wakeLock=null); } } catch(e){}
 }
-function stopRest(){ clearInterval(restTick); $("rest").classList.remove("on","done"); try { wakeLock && wakeLock.release(); } catch(e){} wakeLock = null; }
+function stopRest(){ clearInterval(restTick); localStorage.removeItem(REST); $("rest").classList.remove("on","done"); try { wakeLock && wakeLock.release(); } catch(e){} wakeLock = null; }
 function tickRest(){
   const left = Math.max(0, (restEnd - Date.now())/1000), s = Math.ceil(left);
   $("restTime").textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
@@ -1533,8 +1543,9 @@ function tickRest(){
   if (left <= 0 && Date.now() - restEnd > 30000) stopRest();
 }
 $("restBtn").addEventListener("click", ()=>{ unlockAudio(); startRest(prefs.rest); });
-$("rPlus").addEventListener("click", ()=>{ if (rang){ startRest(30); } else { restEnd += 30000; restTotal += 30; } tickRest(); });
+$("rPlus").addEventListener("click", ()=>{ if (rang){ startRest(30); } else { restEnd += 30000; restTotal += 30; saveRest(); } tickRest(); });
 $("rSkip").addEventListener("click", stopRest);
+resumeRest();
 document.addEventListener("visibilitychange", ()=>{
   if (document.hidden) return;
   if ($("rest").classList.contains("on")) tickRest();
